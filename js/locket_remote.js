@@ -4255,7 +4255,7 @@ const notActivatedPopupConfig = {
   "use_local_time_zone": true
 };
 
-function applyRemoteAndFinish(allowed, liveFilters) {
+function applyRemoteAndFinish(allowed, frameDelta) {
   try {
     if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
       $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
@@ -4263,24 +4263,38 @@ function applyRemoteAndFinish(allowed, liveFilters) {
   } catch (_) {}
 
   if (allowed) {
-    if (Array.isArray(liveFilters)) {
+    if (frameDelta && (Array.isArray(frameDelta.hiddenFrames) || Array.isArray(frameDelta.customFrames))) {
       try {
         if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
-          $persistentStore.write(JSON.stringify(liveFilters), "lkg_cached_filters");
+          $persistentStore.write(JSON.stringify(frameDelta), "lkg_cached_frame_delta");
         }
       } catch (_) {}
-      __cfc.sheet_filters = liveFilters;
-      __cfc.picker_filters = liveFilters;
-      __cfc.sheetFilters = liveFilters;
-      __cfc.pickerFilters = liveFilters;
-      __cfc.remoteFilters = liveFilters;
-      __cfc.remote_filters = liveFilters;
-      __cfc.filters = liveFilters;
+      const hiddenSet = new Set(Array.isArray(frameDelta.hiddenFrames) ? frameDelta.hiddenFrames : []);
+      const customList = Array.isArray(frameDelta.customFrames) ? frameDelta.customFrames : [];
+      const customUids = customList.map((f) => f && f.uid).filter(Boolean);
+      const customUidSet = new Set(customUids);
+
+      const nextObjs = __fobjs.filter((f) => f && !hiddenSet.has(f.uid) && !customUidSet.has(f.uid)).concat(customList);
+      const nextPick = __fpick.filter((id) => !hiddenSet.has(id) && !customUidSet.has(id)).concat(customUids);
+      const nextSheet = __fsheet.map((g, idx) => {
+        const ids = Array.isArray(g.filterIds) ? g.filterIds.filter((id) => !hiddenSet.has(id) && !customUidSet.has(id)) : [];
+        return Object.assign({}, g, { filterIds: idx === 0 ? ids.concat(customUids) : ids });
+      });
+
+      __cfc.pickerFilters = nextPick;
+      __cfc.picker_filters = nextPick;
+      __cfc.filterGroups = nextSheet;
+      __cfc.filter_groups = nextSheet;
+      __cfc.sheetFilters = nextSheet;
+      __cfc.sheet_filters = nextSheet;
+      __cfc.remoteFilters = nextObjs;
+      __cfc.remote_filters = nextObjs;
+      __cfc.filters = nextObjs;
       remoteEntries["camera_filter_config"] = JSON.stringify(__cfc);
       remoteEntries["cameraFilterConfig"] = remoteEntries["camera_filter_config"];
       remoteEntries["celebrity_filter_config"] = JSON.stringify({ celebrityUid: "locket_admin_custom", cameraFilterConfig: __cfc });
-      remoteEntries["camera_filter_max_count"] = String(Math.max(150, liveFilters.length));
-      remoteEntries["max_camera_filters"] = String(Math.max(150, liveFilters.length));
+      remoteEntries["camera_filter_max_count"] = String(Math.max(150, nextObjs.length));
+      remoteEntries["max_camera_filters"] = String(Math.max(150, nextObjs.length));
     }
     let __popupShown = false;
     try {
@@ -4327,19 +4341,22 @@ if (typeof $httpClient !== "undefined" && $httpClient.get) {
   $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
     if (err || !data) {
       let cached = false;
-      let cachedFilters = null;
+      let cachedDelta = null;
       try {
         if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
           cached = $persistentStore.read("lkg_gold_allowed") === "1";
-          const cfRaw = $persistentStore.read("lkg_cached_filters");
-          if (cfRaw) cachedFilters = JSON.parse(cfRaw);
+          const cfRaw = $persistentStore.read("lkg_cached_frame_delta");
+          if (cfRaw) cachedDelta = JSON.parse(cfRaw);
         }
       } catch (_) {}
-      return applyRemoteAndFinish(cached, cachedFilters);
+      return applyRemoteAndFinish(cached, cachedDelta);
     }
     try {
       const parsed = JSON.parse(data);
-      return applyRemoteAndFinish(!!parsed.allowed, Array.isArray(parsed.filters) ? parsed.filters : null);
+      const delta = (Array.isArray(parsed.hiddenFrames) || Array.isArray(parsed.customFrames))
+        ? { hiddenFrames: parsed.hiddenFrames || [], customFrames: parsed.customFrames || [] }
+        : null;
+      return applyRemoteAndFinish(!!parsed.allowed, delta);
     } catch (_) {
       return applyRemoteAndFinish(false, null);
     }

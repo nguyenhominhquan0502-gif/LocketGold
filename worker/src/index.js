@@ -494,8 +494,9 @@ async function handleCheckAccess(request, url, env, corsHeaders, ctx) {
   }
   const payload = { allowed: allowed, uid: uid, username: username };
   if (allowed && url.searchParams.get("include_frames") === "1") {
-    const allMap = await getMergedFramesMap(env);
-    payload.filters = buildDefaultFilterList(allMap);
+    const [custom, hidden] = await Promise.all([getCustomFramesMap(env), getHiddenFramesSet(env)]);
+    payload.hiddenFrames = Array.from(hidden);
+    payload.customFrames = buildDefaultFilterList(custom);
   }
   return json(payload, corsHeaders);
 }
