@@ -11,6 +11,18 @@
  */
 
 const url = (typeof $request !== 'undefined' && $request && $request.url) ? $request.url : '';
+const ACCESS_CHECK_URL = 'https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access';
+
+function extractIdentity(target, out) {
+  if (!target || typeof target !== 'object') return;
+  if (!out.uid && typeof target.uid === 'string' && target.uid.length > 8) out.uid = target.uid;
+  if (!out.username && typeof target.username === 'string' && target.username.length >= 2) out.username = target.username;
+  for (let k in target) {
+    if (Object.prototype.hasOwnProperty.call(target, k) && typeof target[k] === 'object' && target[k] !== null) {
+      extractIdentity(target[k], out);
+    }
+  }
+}
 
 // 👑 Gán huy hiệu Locket Gold cho tài khoản
 function injectBadge(target) {
@@ -119,93 +131,125 @@ function unlockMoments(target) {
   }
 }
 
-if (url.includes('changeProfileInfo')) {
-  $done({
-    response: {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Access-Control-Allow-Origin': '*'
-      },
-      body: JSON.stringify({
-        data: {
-          badge: 'locket_gold',
-          badge_tier: 'gold',
-          is_gold: true,
-          has_gold: true,
-          success: true
+function runProfileLogic() {
+  if (url.includes('changeProfileInfo')) {
+    $done({
+      response: {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Access-Control-Allow-Origin': '*'
         },
-        result: {
-          badge: 'locket_gold',
-          badge_tier: 'gold',
-          is_gold: true,
-          has_gold: true,
-          success: true
-        }
-      })
+        body: JSON.stringify({
+          data: {
+            badge: 'locket_gold',
+            badge_tier: 'gold',
+            is_gold: true,
+            has_gold: true,
+            success: true
+          },
+          result: {
+            badge: 'locket_gold',
+            badge_tier: 'gold',
+            is_gold: true,
+            has_gold: true,
+            success: true
+          }
+        })
+      }
+    });
+  } else if (url.includes('generateFilteredImage')) {
+    let aiBody = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : '{}';
+    try {
+      let obj = JSON.parse(aiBody);
+      delete obj.error;
+      delete obj.errors;
+      if (obj.result) {
+        delete obj.result.error;
+        delete obj.result.errors;
+        obj.result.is_locked = false;
+        obj.result.requires_gold = false;
+        obj.result.unlocked = true;
+        obj.result.is_gold = true;
+        obj.result.status = 200;
+      } else {
+        obj.result = { status: 200, is_gold: true, is_locked: false, requires_gold: false, unlocked: true };
+      }
+      let fallbackUrl = '';
+      if (typeof $request !== 'undefined' && $request && $request.body) {
+        let m = $request.body.match(/https?:\/\/[^"'\s\\]+\.(jpg|jpeg|png|webp)[^"'\s\\]*/i) ||
+                $request.body.match(/https?:\/\/firebasestorage\.googleapis\.com\/[^"'\s\\]+/i) ||
+                $request.body.match(/https?:\/\/[^"'\s\\]*locket[^"'\s\\]*/i);
+        if (m) fallbackUrl = m[0].replace(/\\u0026/g, '&').replace(/\\/g, '');
+      }
+      let hasUrl = obj.result.outputUrl || obj.result.output_url || obj.result.url || obj.result.imageUrl || obj.result.image_url;
+      if (!hasUrl && fallbackUrl) {
+        obj.result.outputUrl = fallbackUrl;
+        obj.result.output_url = fallbackUrl;
+        obj.result.url = fallbackUrl;
+        obj.result.imageUrl = fallbackUrl;
+        obj.result.image_url = fallbackUrl;
+      }
+      aiBody = JSON.stringify(obj);
+    } catch (e) {}
+    $done({
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
+      body: aiBody
+    });
+  } else {
+    let body = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : null;
+    if (body) {
+      try {
+        let obj = JSON.parse(body);
+        injectBadge(obj);
+        unlockMoments(obj);
+        obj.badge = 'locket_gold';
+        obj.badge_tier = 'gold';
+        obj.is_gold = true;
+        obj.has_gold = true;
+        obj.is_subscriber = true;
+        obj.show_badge = true;
+        body = JSON.stringify(obj);
+      } catch (e) {}
     }
-  });
-} else if (url.includes('generateFilteredImage')) {
-  // 🎨 FIX AI FILTER: ép status 200, gỡ paywall 402/403, đảm bảo outputUrl
-  // (locket_profile.js giành match endpoint này nên phải xử lý tại đây)
-  let aiBody = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : '{}';
-  try {
-    let obj = JSON.parse(aiBody);
-    delete obj.error;
-    delete obj.errors;
+    $done({ body: body });
+  }
+}
 
-    if (obj.result) {
-      delete obj.result.error;
-      delete obj.result.errors;
-      obj.result.is_locked = false;
-      obj.result.requires_gold = false;
-      obj.result.unlocked = true;
-      obj.result.is_gold = true;
-      obj.result.status = 200;
+let ident = { uid: '', username: '' };
+try {
+  if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
+    ident.uid = $persistentStore.read('lkg_uid') || '';
+    ident.username = $persistentStore.read('lkg_username') || '';
+  }
+  if (typeof $response !== 'undefined' && $response && $response.body) {
+    let parsed = JSON.parse($response.body);
+    extractIdentity(parsed, ident);
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+      if (ident.uid) $persistentStore.write(ident.uid, 'lkg_uid');
+      if (ident.username) $persistentStore.write(ident.username, 'lkg_username');
+    }
+  }
+} catch (_) {}
+
+if (typeof $httpClient !== 'undefined' && $httpClient.get) {
+  const q = ACCESS_CHECK_URL + '?uid=' + encodeURIComponent(ident.uid) + '&username=' + encodeURIComponent(ident.username);
+  $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
+    let allowed = false;
+    if (err || !data) {
+      try { allowed = typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1'; } catch (_) {}
     } else {
-      obj.result = { status: 200, is_gold: true, is_locked: false, requires_gold: false, unlocked: true };
+      try {
+        allowed = !!JSON.parse(data).allowed;
+        if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+          $persistentStore.write(allowed ? '1' : '0', 'lkg_gold_allowed');
+        }
+      } catch (_) {}
     }
-
-    // Nếu server không trả ảnh (402), lấy URL ảnh gốc từ request làm fallback
-    let fallbackUrl = '';
-    if (typeof $request !== 'undefined' && $request && $request.body) {
-      let m = $request.body.match(/https?:\/\/[^"'\s\\]+\.(jpg|jpeg|png|webp)[^"'\s\\]*/i) ||
-              $request.body.match(/https?:\/\/firebasestorage\.googleapis\.com\/[^"'\s\\]+/i) ||
-              $request.body.match(/https?:\/\/[^"'\s\\]*locket[^"'\s\\]*/i);
-      if (m) fallbackUrl = m[0].replace(/\\u0026/g, '&').replace(/\\/g, '');
-    }
-    let hasUrl = obj.result.outputUrl || obj.result.output_url || obj.result.url || obj.result.imageUrl || obj.result.image_url;
-    if (!hasUrl && fallbackUrl) {
-      obj.result.outputUrl = fallbackUrl;
-      obj.result.output_url = fallbackUrl;
-      obj.result.url = fallbackUrl;
-      obj.result.imageUrl = fallbackUrl;
-      obj.result.image_url = fallbackUrl;
-    }
-
-    aiBody = JSON.stringify(obj);
-  } catch (e) {}
-
-  $done({
-    status: 200,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' },
-    body: aiBody
+    if (allowed) runProfileLogic();
+    else $done({});
   });
 } else {
-  let body = (typeof $response !== 'undefined' && $response && $response.body) ? $response.body : null;
-  if (body) {
-    try {
-      let obj = JSON.parse(body);
-      injectBadge(obj);
-      unlockMoments(obj);
-      obj.badge = 'locket_gold';
-      obj.badge_tier = 'gold';
-      obj.is_gold = true;
-      obj.has_gold = true;
-      obj.is_subscriber = true;
-      obj.show_badge = true;
-      body = JSON.stringify(obj);
-    } catch (e) {}
-  }
-  $done({ body: body });
+  $done({});
 }

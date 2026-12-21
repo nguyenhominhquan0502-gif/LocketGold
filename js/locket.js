@@ -150,4 +150,50 @@ entitlements.forEach(e => {
   obj.subscriber.entitlements[e] = entitlementInfo;
 });
 
-$done({ body: JSON.stringify(obj) });
+const ACCESS_CHECK_URL = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access";
+let reqUrl = (typeof $request !== "undefined" && $request && $request.url) ? $request.url : "";
+let uidMatch = reqUrl.match(/\/subscribers\/([^/?]+)/);
+let storedUid = "";
+let storedUser = "";
+try {
+  if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
+    storedUid = $persistentStore.read("lkg_uid") || "";
+    storedUser = $persistentStore.read("lkg_username") || "";
+  }
+} catch (_) {}
+let uid = (uidMatch && uidMatch[1]) ? decodeURIComponent(uidMatch[1]) : (obj.subscriber.original_app_user_id || storedUid || "");
+if (uid && uid !== storedUid) {
+  try { if (typeof $persistentStore !== "undefined" && $persistentStore.write) $persistentStore.write(uid, "lkg_uid"); } catch (_) {}
+}
+
+function finishRevenueCat(allowed) {
+  try {
+    if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+      $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
+    }
+  } catch (_) {}
+  if (allowed) {
+    $done({ body: JSON.stringify(obj) });
+  } else {
+    $done({});
+  }
+}
+
+if (typeof $httpClient !== "undefined" && $httpClient.get) {
+  const q = ACCESS_CHECK_URL + "?uid=" + encodeURIComponent(uid) + "&username=" + encodeURIComponent(storedUser);
+  $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
+    if (err || !data) {
+      let cached = false;
+      try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
+      return finishRevenueCat(cached);
+    }
+    try {
+      const res = JSON.parse(data);
+      return finishRevenueCat(!!res.allowed);
+    } catch (_) {
+      return finishRevenueCat(false);
+    }
+  });
+} else {
+  finishRevenueCat(false);
+}

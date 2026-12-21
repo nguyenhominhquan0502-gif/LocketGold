@@ -22,6 +22,8 @@ const FRAME_BASE = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/a
 const GITHUB_FRAME_BASE = "https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/assets/frames/";
 const CUSTOM_FRAMES_KV_KEY = "custom_frames";
 const HIDDEN_FRAMES_KV_KEY = "hidden_frames";
+const APPROVED_USERS_KV_KEY = "approved_users";
+const LOCKET_TOKEN_KV_KEY = "locket_lookup_token";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
@@ -232,10 +234,42 @@ export default {
         return await handleDeleteFrame(request, env, uid, corsHeaders);
       }
 
+      if (path === "/api/check-access" && request.method === "GET") {
+        return await handleCheckAccess(url, env, corsHeaders);
+      }
+
+      if (path === "/api/users" && request.method === "GET") {
+        return await handleListUsers(request, env, corsHeaders);
+      }
+
+      if (path === "/api/users/approve" && request.method === "POST") {
+        return await handleApproveUser(request, env, corsHeaders);
+      }
+
+      if (path.indexOf("/api/users/") === 0 && request.method === "DELETE") {
+        const key = decodeURIComponent(path.slice("/api/users/".length));
+        return await handleKickUser(request, env, key, corsHeaders);
+      }
+
+      if (path === "/api/locket-lookup" && request.method === "POST") {
+        return await handleLocketLookup(request, env, corsHeaders);
+      }
+
       if (path === "/getFilters") {
         const gfAuth = request.headers.get("Authorization") || request.headers.get("authorization") || "";
         if (!/^Bearer\s+[A-Za-z0-9._-]{20,}/.test(gfAuth)) {
           return json({ error: "unauthorized" }, corsHeaders, 401);
+        }
+        const gfUid = decodeJwtUid(gfAuth);
+        if (gfUid) {
+          const allowed = await isUserApproved(env, gfUid, "");
+          if (!allowed) {
+            const emptyData = { filters: [], friend_filters: [] };
+            return new Response(JSON.stringify({ result: { data: emptyData, status: 200 }, data: emptyData, status: 200 }), {
+              headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, corsHeaders)
+            });
+          }
+          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gfAuth));
         }
         return await handleGetFilters(env, corsHeaders);
       }
@@ -244,6 +278,14 @@ export default {
         const gAuth = request.headers.get("Authorization") || request.headers.get("authorization") || "";
         if (!/^Bearer\s+[A-Za-z0-9._-]{20,}/.test(gAuth)) {
           return json({ error: "unauthorized" }, corsHeaders, 401);
+        }
+        const gUid = decodeJwtUid(gAuth);
+        if (gUid) {
+          const allowed = await isUserApproved(env, gUid, "");
+          if (!allowed) {
+            return json({ error: "not_activated" }, corsHeaders, 403);
+          }
+          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gAuth));
         }
         const qImg = url.searchParams.get("image_url") || url.searchParams.get("imageUrl");
         if (qImg) {
@@ -303,6 +345,206 @@ function isAdminAuthorized(request, env) {
   if (!expected) return false;
   const provided = request.headers.get("X-Admin-Secret") || "";
   return timingSafeHex(provided, expected);
+}
+
+function decodeJwtUid(auth) {
+  try {
+    const m = /Bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\./.exec(auth || "");
+    if (!m) return "";
+    const b64 = m[2].replace(/-/g, "+").replace(/_/g, "/");
+    const pad = b64 + "===".slice((b64.length + 3) % 4);
+    const payload = JSON.parse(atob(pad));
+    return String(payload.user_id || payload.sub || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+async function cacheLocketToken(env, auth) {
+  if (!env.CAPTURE || !auth) return;
+  const m = /Bearer\s+([A-Za-z0-9._-]{20,})/.exec(auth);
+  if (!m) return;
+  try {
+    await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, m[1], { expirationTtl: 3000 });
+  } catch (_) {}
+}
+
+async function getApprovedUsersList(env) {
+  if (!env.CAPTURE) return [];
+  try {
+    const raw = await env.CAPTURE.get(APPROVED_USERS_KV_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function saveApprovedUsersList(env, list) {
+  await env.CAPTURE.put(APPROVED_USERS_KV_KEY, JSON.stringify(list));
+}
+
+async function isUserApproved(env, uid, username) {
+  const list = await getApprovedUsersList(env);
+  const u = String(username || "").trim().toLowerCase();
+  const id = String(uid || "").trim();
+  if (!u && !id) return false;
+  return list.some((item) => {
+    const iu = String(item.username || "").trim().toLowerCase();
+    const iid = String(item.uid || "").trim();
+    return (u && iu && iu === u) || (id && iid && iid === id);
+  });
+}
+
+async function handleCheckAccess(url, env, corsHeaders) {
+  const uid = String(url.searchParams.get("uid") || "").trim();
+  const username = String(url.searchParams.get("username") || "").trim().toLowerCase();
+  const allowed = await isUserApproved(env, uid, username);
+  return json({ allowed: allowed, uid: uid, username: username }, corsHeaders);
+}
+
+async function handleListUsers(request, env, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  const users = await getApprovedUsersList(env);
+  return json({ users: users }, corsHeaders);
+}
+
+async function handleApproveUser(request, env, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  let body = null;
+  try { body = await request.json(); } catch (_) {}
+  if (!body || typeof body !== "object") {
+    return json({ error: "invalid_body" }, corsHeaders, 400);
+  }
+  const username = String(body.username || "").trim().toLowerCase();
+  const uid = String(body.uid || "").trim();
+  const name = String(body.name || "").trim();
+  const avatar = String(body.avatar || "").trim();
+  if (!username && !uid) {
+    return json({ error: "missing_username_or_uid" }, corsHeaders, 400);
+  }
+  const list = await getApprovedUsersList(env);
+  const idx = list.findIndex((x) => {
+    const xu = String(x.username || "").trim().toLowerCase();
+    const xid = String(x.uid || "").trim();
+    return (username && xu === username) || (uid && xid === uid);
+  });
+  const entry = {
+    username: username || (idx >= 0 ? list[idx].username : ""),
+    uid: uid || (idx >= 0 ? list[idx].uid : ""),
+    name: name || (idx >= 0 ? list[idx].name : ""),
+    avatar: avatar || (idx >= 0 ? list[idx].avatar : ""),
+    approvedAt: Date.now()
+  };
+  if (idx >= 0) list[idx] = entry;
+  else list.unshift(entry);
+  await saveApprovedUsersList(env, list);
+  return json({ ok: true, user: entry }, corsHeaders);
+}
+
+async function handleKickUser(request, env, key, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  const target = String(key || "").trim().toLowerCase();
+  if (!target) return json({ error: "invalid_key" }, corsHeaders, 400);
+  const list = await getApprovedUsersList(env);
+  const next = list.filter((x) => {
+    const xu = String(x.username || "").trim().toLowerCase();
+    const xid = String(x.uid || "").trim().toLowerCase();
+    return xu !== target && xid !== target;
+  });
+  if (next.length === list.length) {
+    return json({ error: "not_found" }, corsHeaders, 404);
+  }
+  await saveApprovedUsersList(env, next);
+  return json({ ok: true, deleted: target }, corsHeaders);
+}
+
+async function handleLocketLookup(request, env, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  let body = null;
+  try { body = await request.json(); } catch (_) {}
+  if (!body || typeof body !== "object") {
+    return json({ error: "invalid_body" }, corsHeaders, 400);
+  }
+  const username = String(body.username || "").trim().replace(/^@/, "");
+  if (!username) {
+    return json({ error: "missing_username" }, corsHeaders, 400);
+  }
+  let token = String(body.token || "").trim().replace(/^Bearer\s+/i, "");
+  const email = String(body.email || "").trim();
+  const password = String(body.password || "");
+
+  if (!token && email && password) {
+    const authRes = await fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword?key=AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password, returnSecureToken: true, clientType: "CLIENT_TYPE_IOS" })
+    });
+    const authJson = await authRes.json().catch(() => ({}));
+    if (!authRes.ok || !authJson.idToken) {
+      return json({ error: "locket_login_failed", detail: authJson.error && authJson.error.message ? authJson.error.message : "invalid_credentials" }, corsHeaders, 400);
+    }
+    token = authJson.idToken;
+  }
+
+  if (!token && env.CAPTURE) {
+    try { token = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) {}
+  }
+
+  if (!token) {
+    return json({ error: "missing_locket_token", detail: "Cần nhập Token hoặc Email/Pass Locket (hoặc mở Locket 1 lần với module) để tra cứu." }, corsHeaders, 400);
+  }
+
+  if (env.CAPTURE) {
+    try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, token, { expirationTtl: 3000 }); } catch (_) {}
+  }
+
+  const r = await fetch("https://api.locketcamera.com/getUserByUsername", {
+    method: "POST",
+    headers: {
+      "Accept": "*/*",
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json",
+      "X-Client-Version": "iOS/FirebaseSDK/10.23.1/FirebaseCore-iOS",
+      "X-Firebase-GMPID": "1:641029076083:ios:cc8eb46290d69b234fa606",
+      "X-Ios-Bundle-Identifier": "com.locket.Locket"
+    },
+    body: JSON.stringify({ data: { username: username } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || (j.result && j.result.status && j.result.status !== 200)) {
+    return json({ error: "lookup_failed", status: r.status, detail: j }, corsHeaders, 502);
+  }
+  const u = (j.result && j.result.data) || j.data || j.result || j;
+  if (!u || (!u.uid && !u.username)) {
+    return json({ error: "user_not_found", detail: j }, corsHeaders, 404);
+  }
+  const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+  return json({
+    ok: true,
+    user: {
+      uid: u.uid || "",
+      username: u.username || username,
+      name: fullName || u.username || username,
+      avatar: u.profile_picture_url || "",
+      badge: u.badge || null
+    }
+  }, corsHeaders);
 }
 
 async function serveFrameAsset(env, path, corsHeaders) {

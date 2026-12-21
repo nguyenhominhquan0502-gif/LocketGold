@@ -195,14 +195,38 @@
 
         <button class="btn btn-primary" id="uploadBtn">Upload lên Worker</button>
         <div class="status" id="statusMsg"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0" />
+        <h2>Kiểm tra & Duyệt Locket Gold</h2>
+        <label>Username Locket cần kiểm tra / cấp quyền</label>
+        <input id="lookupUser" placeholder="vd: minhquan.05" />
+        <label>Token / Email Locket (tuỳ chọn để Check Info từ Locket)</label>
+        <input id="locketTokenInput" placeholder="Dán Bearer token hoặc Email Locket..." />
+        <input id="locketPassInput" type="password" placeholder="Mật khẩu Locket (nếu dùng Email)" style="margin-top:6px" />
+        <div class="row2" style="margin-top:10px">
+          <button class="btn btn-ghost" id="lookupBtn" style="margin-top:0">Check Info</button>
+          <button class="btn btn-primary" id="quickApproveBtn" style="margin-top:0">Cấp Gold nhanh</button>
+        </div>
+        <div id="lookupResult" style="margin-top:10px"></div>
+        <div class="status" id="userStatusMsg"></div>
       </div>
 
-      <div class="card">
-        <div class="frames-header">
-          <h2 style="margin:0">Danh sách khung (<span id="frameCount">0</span>)</h2>
-          <button class="btn btn-sm btn-ghost" id="refreshBtn">Tải lại</button>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <div class="frames-header">
+            <h2 style="margin:0">Thành viên có Gold (<span id="userCount">0</span>)</h2>
+            <button class="btn btn-sm btn-ghost" id="refreshUsersBtn">Tải lại</button>
+          </div>
+          <div id="usersList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px"></div>
         </div>
-        <div class="frames-grid" id="framesGrid"></div>
+
+        <div class="card">
+          <div class="frames-header">
+            <h2 style="margin:0">Danh sách khung (<span id="frameCount">0</span>)</h2>
+            <button class="btn btn-sm btn-ghost" id="refreshBtn">Tải lại</button>
+          </div>
+          <div class="frames-grid" id="framesGrid"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -373,9 +397,154 @@
       }
     });
 
+    const lookupUserEl = document.getElementById("lookupUser");
+    const locketTokenEl = document.getElementById("locketTokenInput");
+    const locketPassEl = document.getElementById("locketPassInput");
+    const lookupBtn = document.getElementById("lookupBtn");
+    const quickApproveBtn = document.getElementById("quickApproveBtn");
+    const lookupResultEl = document.getElementById("lookupResult");
+    const userStatusMsg = document.getElementById("userStatusMsg");
+    const usersListEl = document.getElementById("usersList");
+    const userCountEl = document.getElementById("userCount");
+    const refreshUsersBtn = document.getElementById("refreshUsersBtn");
+
+    function setUserStatus(msg, ok) {
+      userStatusMsg.textContent = msg;
+      userStatusMsg.className = "status " + (ok === true ? "ok" : ok === false ? "err" : "");
+    }
+
+    async function loadUsers() {
+      const secret = adminSecretEl.value.trim();
+      if (!secret) {
+        usersListEl.innerHTML = `<div style="color:var(--muted);font-size:0.84rem">Nhập Admin Secret để xem danh sách thành viên.</div>`;
+        userCountEl.textContent = "0";
+        return;
+      }
+      try {
+        const r = await fetch(base() + "/api/users", { headers: { "X-Admin-Secret": secret } });
+        const j = await r.json();
+        if (!r.ok) {
+          usersListEl.innerHTML = `<div style="color:#f87171;font-size:0.84rem">Lỗi: ${j.error || r.status}</div>`;
+          return;
+        }
+        const users = j.users || [];
+        userCountEl.textContent = users.length;
+        if (users.length === 0) {
+          usersListEl.innerHTML = `<div style="color:var(--muted);font-size:0.84rem">Chưa có thành viên nào được cấp Gold.</div>`;
+          return;
+        }
+        usersListEl.innerHTML = "";
+        for (const u of users) {
+          const el = document.createElement("div");
+          el.className = "frame-item";
+          el.style.flexDirection = "row";
+          el.style.alignItems = "center";
+          el.style.gap = "10px";
+          el.innerHTML = `
+            <img src="${u.avatar || "https://cdn.upanhlaylink.com/i/e2C7eRiD.jpg"}" style="width:42px;height:42px;border-radius:999px;object-fit:cover;flex-shrink:0" />
+            <div style="min-width:0;flex:1">
+              <div class="frame-name" title="${u.name || u.username}">${u.name || u.username || u.uid}</div>
+              <div style="font-size:0.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis">@${u.username || "-"} ${u.uid ? "· " + u.uid.slice(0, 8) : ""}</div>
+            </div>
+            <button class="btn btn-sm btn-danger kick-btn">Kick</button>
+          `;
+          el.querySelector(".kick-btn").addEventListener("click", () => kickUser(u.username || u.uid));
+          usersListEl.appendChild(el);
+        }
+      } catch (e) {
+        usersListEl.innerHTML = `<div style="color:#f87171;font-size:0.84rem">Lỗi kết nối: ${e.message}</div>`;
+      }
+    }
+
+    async function approveUserPayload(payload) {
+      const secret = adminSecretEl.value.trim();
+      if (!secret) return setUserStatus("Vui lòng nhập Admin Secret.", false);
+      try {
+        const r = await fetch(base() + "/api/users/approve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Admin-Secret": secret },
+          body: JSON.stringify(payload)
+        });
+        const j = await r.json();
+        if (!r.ok) return setUserStatus("Lỗi cấp quyền: " + (j.error || r.status), false);
+        setUserStatus("Đã cấp Gold cho: @" + (j.user.username || j.user.uid), true);
+        loadUsers();
+      } catch (e) {
+        setUserStatus("Lỗi: " + e.message, false);
+      }
+    }
+
+    async function kickUser(key) {
+      const secret = adminSecretEl.value.trim();
+      if (!secret) return setUserStatus("Vui lòng nhập Admin Secret.", false);
+      if (!confirm(`Kick "${key}" khỏi Locket Gold?`)) return;
+      try {
+        const r = await fetch(base() + "/api/users/" + encodeURIComponent(key), {
+          method: "DELETE",
+          headers: { "X-Admin-Secret": secret }
+        });
+        const j = await r.json();
+        if (!r.ok) return setUserStatus("Lỗi kick: " + (j.error || r.status), false);
+        setUserStatus("Đã kick khỏi Gold: " + key, true);
+        loadUsers();
+      } catch (e) {
+        setUserStatus("Lỗi: " + e.message, false);
+      }
+    }
+
+    lookupBtn.addEventListener("click", async () => {
+      const secret = adminSecretEl.value.trim();
+      const username = lookupUserEl.value.trim().replace(/^@/, "");
+      if (!secret) return setUserStatus("Vui lòng nhập Admin Secret.", false);
+      if (!username) return setUserStatus("Nhập username Locket cần kiểm tra.", false);
+      setUserStatus("Đang tra cứu...", null);
+      lookupResultEl.innerHTML = "";
+      const cred = locketTokenEl.value.trim();
+      const pass = locketPassEl.value;
+      const body = { username };
+      if (cred && pass) { body.email = cred; body.password = pass; }
+      else if (cred) { body.token = cred; }
+      try {
+        const r = await fetch(base() + "/api/locket-lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Admin-Secret": secret },
+          body: JSON.stringify(body)
+        });
+        const j = await r.json();
+        if (!r.ok || !j.user) {
+          return setUserStatus("Tra cứu thất bại: " + (j.detail || j.error || r.status), false);
+        }
+        const u = j.user;
+        setUserStatus("Tìm thấy tài khoản @" + u.username, true);
+        lookupResultEl.innerHTML = `
+          <div class="frame-item" style="flex-direction:row;align-items:center;gap:10px">
+            <img src="${u.avatar || "https://cdn.upanhlaylink.com/i/e2C7eRiD.jpg"}" style="width:48px;height:48px;border-radius:999px;object-fit:cover" />
+            <div style="min-width:0;flex:1">
+              <div class="frame-name">${u.name}</div>
+              <div style="font-size:0.75rem;color:var(--muted)">@${u.username} · UID: ${u.uid}</div>
+            </div>
+            <button class="btn btn-sm btn-primary" style="width:auto;margin-top:0" id="confirmApproveBtn">Xác nhận Gold</button>
+          </div>
+        `;
+        document.getElementById("confirmApproveBtn").addEventListener("click", () => approveUserPayload(u));
+      } catch (e) {
+        setUserStatus("Lỗi kết nối: " + e.message, false);
+      }
+    });
+
+    quickApproveBtn.addEventListener("click", () => {
+      const val = lookupUserEl.value.trim().replace(/^@/, "");
+      if (!val) return setUserStatus("Nhập username hoặc UID cần cấp nhanh.", false);
+      approveUserPayload({ username: val.toLowerCase(), name: val });
+    });
+
+    refreshUsersBtn.addEventListener("click", loadUsers);
+    adminSecretEl.addEventListener("change", loadUsers);
+
     function loadAll() {
       checkHealth();
       loadFrames();
+      loadUsers();
     }
     refreshBtn.addEventListener("click", loadAll);
     loadAll();

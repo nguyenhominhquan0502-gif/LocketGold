@@ -4195,23 +4195,7 @@ const remoteEntries = {
   "captions_enabled": "true"
 };
 
-// Gắn các phần cấu hình tùy biến vào Remote Config (popup chỉ hiện 1 lần đầu)
-let __popupShown = false;
-try {
-  if (typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.write) {
-    __popupShown = $persistentStore.read("lkg_gold_popup_shown") === "1";
-    if (!__popupShown) {
-      $persistentStore.write("1", "lkg_gold_popup_shown");
-    }
-  }
-} catch (_) {}
-
-if (!__popupShown) {
-  remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
-} else {
-  delete remoteEntries['feature_discovery_popup_config'];
-  if (obj && obj.entries) delete obj.entries['feature_discovery_popup_config'];
-}
+// Gắn các phần cấu hình tùy biến vào Remote Config (popup chỉ hiện 1 lần đầu khi đã kích hoạt)
 remoteEntries['overlay_dynamic_captions'] = JSON.stringify(overlayDynamicCaptions);
 remoteEntries['overlay_items'] = JSON.stringify(overlayItems);
 
@@ -4251,16 +4235,87 @@ remoteEntries["celebrity_filter_config"] = JSON.stringify({ celebrityUid: "locke
 remoteEntries["cache_ttl_seconds"] = "0";
 remoteEntries["client_cache_ttl_sec"] = "0";
 
-Object.assign(obj.entries, remoteEntries);
+const notActivatedPopupConfig = {
+  "tag": "LOCKET GOLD",
+  "tag_gradient": true,
+  "tag_style": "gold_gradient",
+  "title": "Bạn chưa kích hoạt\nLocket Gold",
+  "feature_set": [
+    {
+      "title": "Liên hệ Zalo: 0348385232\nđể kích hoạt ngay!",
+      "body": "Tài khoản của bạn chưa được cấp quyền.\nNhắn Zalo 0348385232 để mở khoá Gold & Photobooth.",
+      "imageURL": "https://cdn.upanhlaylink.com/i/e2C7eRiD.jpg"
+    }
+  ],
+  "primary_button_title": "Đã hiểu",
+  "campaign": "locket_gold_not_activated_v1",
+  "start_at": "2020-01-01T00:00:00",
+  "end_at": "3000-12-31T23:59:59",
+  "use_local_time_zone": true
+};
 
-// ⛔ CHỐNG MẤT ICON SAU 1 NGÀY: ép app không cache config → mỗi lần fetch đều
-// lấy bản đã vá (không bao giờ xài lại bản free cũ trong cache).
-obj.entries['cache_ttl_seconds'] = "0";
-obj.entries['client_cache_ttl_sec'] = "0";
-obj.entries['minimum_fetch_interval_seconds'] = "0";
+function applyRemoteAndFinish(allowed) {
+  try {
+    if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+      $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
+    }
+  } catch (_) {}
 
-obj['state'] = "UPDATE";
-obj['templateVersion'] = String(Date.now());
-obj['Attention'] = "Chúc mừng bạn! Bản quyền thuộc về Two ( DN ).";
+  if (allowed) {
+    let __popupShown = false;
+    try {
+      if (typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.write) {
+        __popupShown = $persistentStore.read("lkg_gold_popup_shown") === "1";
+        if (!__popupShown) {
+          $persistentStore.write("1", "lkg_gold_popup_shown");
+        }
+      }
+    } catch (_) {}
+    if (!__popupShown) {
+      remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
+    } else {
+      delete remoteEntries['feature_discovery_popup_config'];
+      if (obj && obj.entries) delete obj.entries['feature_discovery_popup_config'];
+    }
+    Object.assign(obj.entries, remoteEntries);
+  } else {
+    obj.entries['feature_discovery_popup_config'] = JSON.stringify(notActivatedPopupConfig);
+  }
 
-$done({ body: JSON.stringify(obj) });
+  obj.entries['cache_ttl_seconds'] = "0";
+  obj.entries['client_cache_ttl_sec'] = "0";
+  obj.entries['minimum_fetch_interval_seconds'] = "0";
+
+  obj['state'] = "UPDATE";
+  obj['templateVersion'] = String(Date.now());
+  obj['Attention'] = "Chúc mừng bạn! Bản quyền thuộc về Two ( DN ).";
+
+  $done({ body: JSON.stringify(obj) });
+}
+
+let __rcUid = "";
+let __rcUser = "";
+try {
+  if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
+    __rcUid = $persistentStore.read("lkg_uid") || "";
+    __rcUser = $persistentStore.read("lkg_username") || "";
+  }
+} catch (_) {}
+
+if (typeof $httpClient !== "undefined" && $httpClient.get) {
+  const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser);
+  $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
+    if (err || !data) {
+      let cached = false;
+      try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
+      return applyRemoteAndFinish(cached);
+    }
+    try {
+      return applyRemoteAndFinish(!!JSON.parse(data).allowed);
+    } catch (_) {
+      return applyRemoteAndFinish(false);
+    }
+  });
+} else {
+  applyRemoteAndFinish(false);
+}
