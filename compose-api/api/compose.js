@@ -4,6 +4,7 @@ const sharp = require("sharp");
 const CANVAS_SIZE = 1080;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DEFAULT_ALLOWED_FRAME_HOSTS = [
+  "locket-photobooth.nguyenhominhquan2906.workers.dev",
   "filter.phong200614.workers.dev",
   "raw.githubusercontent.com",
   "cdn.jsdelivr.net"

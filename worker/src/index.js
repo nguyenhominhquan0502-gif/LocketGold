@@ -18,7 +18,10 @@
  *  - COMPOSE_URL     : https://<vercel-app>.vercel.app/api/compose
  */
 
-const FRAME_BASE = "https://filter.phong200614.workers.dev/assets/frames/";
+const FRAME_BASE = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/assets/frames/";
+const GITHUB_FRAME_BASE = "https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/assets/frames/";
+const CUSTOM_FRAMES_KV_KEY = "custom_frames";
+const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
 const PHOTOBOOTH = {
@@ -85,8 +88,8 @@ export default {
 
     const corsHeaders = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id"
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id, X-Admin-Secret"
     };
 
     if (request.method === "OPTIONS") {
@@ -95,10 +98,12 @@ export default {
 
     try {
       if (path === "/health") {
+        const allMap = await getMergedFramesMap(env);
+        const count = Object.keys(allMap).filter((k) => !allMap[k].alias).length;
         return json({
           status: "ok",
           mode: "photobooth-only",
-          photobooths: Object.keys(PHOTOBOOTH).filter((k) => !PHOTOBOOTH[k].alias).length,
+          photobooths: count,
           hasCaptureKV: !!env.CAPTURE,
           hasComposeUrl: !!env.COMPOSE_URL,
           hasSigningKey: !!env.IMG_SIGNING_KEY
@@ -106,9 +111,27 @@ export default {
       }
 
       if (path === "/filters") {
+        const allMap = await getMergedFramesMap(env);
         return json({
-          filters: Object.keys(PHOTOBOOTH).filter((k) => !PHOTOBOOTH[k].alias)
+          filters: Object.keys(allMap).filter((k) => !allMap[k].alias)
         }, corsHeaders);
+      }
+
+      if (path.indexOf("/assets/frames/") === 0) {
+        return await serveFrameAsset(env, path, corsHeaders);
+      }
+
+      if (path === "/api/frames" && request.method === "GET") {
+        return await handleListFrames(env, corsHeaders);
+      }
+
+      if (path === "/api/frames" && request.method === "POST") {
+        return await handleUploadFrame(request, env, url, corsHeaders);
+      }
+
+      if (path.indexOf("/api/frames/") === 0 && request.method === "DELETE") {
+        const uid = decodeURIComponent(path.slice("/api/frames/".length));
+        return await handleDeleteFrame(request, env, uid, corsHeaders);
       }
 
       if (path === "/getFilters") {
@@ -144,10 +167,181 @@ export default {
   }
 };
 
-function buildDefaultFilterList() {
-  const list = [];
+async function getCustomFramesMap(env) {
+  if (!env.CAPTURE) return {};
+  try {
+    const raw = await env.CAPTURE.get(CUSTOM_FRAMES_KV_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function getMergedFramesMap(env) {
+  const custom = await getCustomFramesMap(env);
+  return Object.assign({}, PHOTOBOOTH, custom);
+}
+
+function isAdminAuthorized(request, env) {
+  const expected = env.ADMIN_SECRET || env.COMPOSE_SECRET || "";
+  if (!expected) return false;
+  const provided = request.headers.get("X-Admin-Secret") || "";
+  return timingSafeHex(provided, expected);
+}
+
+async function serveFrameAsset(env, path, corsHeaders) {
+  const filename = path.slice("/assets/frames/".length);
+  if (!/^[a-zA-Z0-9_.-]+\.png$/.test(filename)) {
+    return new Response("not found", { status: 404, headers: corsHeaders });
+  }
+  if (env.CAPTURE) {
+    try {
+      const buf = await env.CAPTURE.get("frame:" + filename, "arrayBuffer");
+      if (buf) {
+        return new Response(buf, {
+          status: 200,
+          headers: Object.assign({
+            "Content-Type": "image/png",
+            "Cache-Control": "public, max-age=86400"
+          }, corsHeaders)
+        });
+      }
+    } catch (_) {}
+  }
+  try {
+    const upstream = await fetch(GITHUB_FRAME_BASE + filename);
+    if (upstream.ok) {
+      return new Response(upstream.body, {
+        status: 200,
+        headers: Object.assign({
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=86400"
+        }, corsHeaders)
+      });
+    }
+  } catch (_) {}
+  return new Response("not found", { status: 404, headers: corsHeaders });
+}
+
+async function handleListFrames(env, corsHeaders) {
+  const custom = await getCustomFramesMap(env);
+  const frames = [];
+  for (const uid of Object.keys(custom)) {
+    const c = custom[uid];
+    frames.push({
+      uid: uid,
+      name: c.name || uid,
+      category: c.category || "Custom ✨",
+      layout: c.layout || "grid2x2",
+      bg: c.bg || "#ffffff",
+      gap: c.gap,
+      inset: c.inset,
+      frame: c.frame,
+      custom: true
+    });
+  }
   for (const uid of Object.keys(PHOTOBOOTH)) {
-    const cfg = PHOTOBOOTH[uid];
+    const c = PHOTOBOOTH[uid];
+    if (c.alias || !c.frame || custom[uid]) continue;
+    frames.push({
+      uid: uid,
+      name: c.name || uid,
+      category: c.category || "Photobooth 📸",
+      layout: c.layout,
+      bg: c.bg,
+      gap: c.gap,
+      inset: c.inset,
+      frame: c.frame,
+      custom: false
+    });
+  }
+  return json({ frames: frames }, corsHeaders);
+}
+
+async function handleUploadFrame(request, env, url, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  let form = null;
+  try {
+    form = await request.formData();
+  } catch (_) {
+    return json({ error: "invalid_form_data" }, corsHeaders, 400);
+  }
+  const file = form.get("file");
+  const uid = String(form.get("uid") || "").trim().toLowerCase();
+  const name = String(form.get("name") || "").trim();
+  const layout = String(form.get("layout") || "grid2x2") === "frame1x1" ? "frame1x1" : "grid2x2";
+  const bg = /^#[0-9a-fA-F]{6}$/.test(String(form.get("bg") || "")) ? String(form.get("bg")) : "#ffffff";
+  const gap = Math.max(0, Math.min(120, parseInt(form.get("gap") || "24", 10) || 24));
+  const inset = Math.max(0, Math.min(200, parseInt(form.get("inset") || "0", 10) || 0));
+
+  if (!/^[a-z0-9_]{2,48}$/.test(uid)) {
+    return json({ error: "invalid_uid" }, corsHeaders, 400);
+  }
+  if (!name || name.length > 60) {
+    return json({ error: "invalid_name" }, corsHeaders, 400);
+  }
+  if (!file || typeof file.arrayBuffer !== "function") {
+    return json({ error: "missing_file" }, corsHeaders, 400);
+  }
+  const ab = await file.arrayBuffer();
+  if (ab.byteLength === 0 || ab.byteLength > MAX_FRAME_UPLOAD_BYTES) {
+    return json({ error: "invalid_file_size" }, corsHeaders, 400);
+  }
+
+  const filename = uid + ".png";
+  await env.CAPTURE.put("frame:" + filename, ab);
+
+  const custom = await getCustomFramesMap(env);
+  const frameUrl = url.origin + "/assets/frames/" + filename;
+  const item = {
+    layout: layout,
+    bg: bg,
+    gap: layout === "grid2x2" ? gap : undefined,
+    inset: layout === "frame1x1" ? inset : undefined,
+    frame: frameUrl,
+    name: name,
+    category: layout === "grid2x2" ? "Photobooth 📸" : "Khung Viền 🖼️",
+    custom: true,
+    createdAt: Date.now()
+  };
+  custom[uid] = item;
+  await env.CAPTURE.put(CUSTOM_FRAMES_KV_KEY, JSON.stringify(custom));
+
+  return json({ ok: true, frame: Object.assign({ uid: uid }, item) }, corsHeaders);
+}
+
+async function handleDeleteFrame(request, env, uid, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  if (!/^[a-z0-9_]{2,48}$/.test(uid)) {
+    return json({ error: "invalid_uid" }, corsHeaders, 400);
+  }
+  const custom = await getCustomFramesMap(env);
+  if (!custom[uid]) {
+    return json({ error: "not_found" }, corsHeaders, 404);
+  }
+  delete custom[uid];
+  await env.CAPTURE.put(CUSTOM_FRAMES_KV_KEY, JSON.stringify(custom));
+  await env.CAPTURE.delete("frame:" + uid + ".png");
+  return json({ ok: true, deleted: uid }, corsHeaders);
+}
+
+function buildDefaultFilterList(allMap) {
+  const src = allMap || PHOTOBOOTH;
+  const list = [];
+  for (const uid of Object.keys(src)) {
+    const cfg = src[uid];
     if (cfg.alias || !cfg.frame) continue;
     list.push({
       uid: uid,
@@ -195,6 +389,7 @@ function buildDefaultFilterList() {
 }
 
 async function handleGetFilters(env, corsHeaders) {
+  const allMap = await getMergedFramesMap(env);
   let filters = null;
   if (env.FILTERS_JSON_URL) {
     try {
@@ -205,7 +400,7 @@ async function handleGetFilters(env, corsHeaders) {
       }
     } catch (_) {}
   }
-  if (!filters) filters = buildDefaultFilterList();
+  if (!filters) filters = buildDefaultFilterList(allMap);
 
   const data = { filters: filters, friend_filters: [] };
   return new Response(JSON.stringify({ result: { data: data, status: 200 }, data: data, status: 200 }), {
@@ -252,9 +447,10 @@ function isAllowedImageUrl(u) {
   return false;
 }
 
-function photoboothConfig(filterId) {
+function photoboothConfig(filterId, allMap) {
   if (!filterId) return null;
-  if (PHOTOBOOTH[filterId]) return PHOTOBOOTH[filterId];
+  const src = allMap || PHOTOBOOTH;
+  if (src[filterId]) return src[filterId];
   const id = String(filterId).toLowerCase();
   if (/(pb_single|_single_|_single$|single_|^khung_|^frame_ba_khi|hom_nay_an_gi)/.test(id)) {
     return { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: null };
@@ -325,7 +521,8 @@ async function sessionKeyFromAuth(auth) {
 }
 
 async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filterId, wantsStream, auth) {
-  const cfg = photoboothConfig(filterId) || PHOTOBOOTH.photobooth_4cut;
+  const allMap = await getMergedFramesMap(env);
+  const cfg = photoboothConfig(filterId, allMap) || PHOTOBOOTH.photobooth_4cut;
   if (!imageUrl || !isAllowedImageUrl(imageUrl)) {
     return json({ error: "image_missing" }, corsHeaders, 400);
   }
