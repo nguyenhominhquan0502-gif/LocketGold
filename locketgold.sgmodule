@@ -1,0 +1,45 @@
+#!name=Locket Gold + Photobooth
+#!desc=Mở khóa Locket Gold VIP + Photobooth 4 ô & Khung viền (không cần AI).
+#!author=LocketGold
+#!howtouse=Shadowrocket
+
+# ==============================================================================
+# HƯỚNG DẪN THAY PLACEHOLDER TRƯỚC KHI DÙNG:
+#  1. Thay nguyenhominhquan0502-gif/LocketGold bằng repo GitHub public chứa thư mục js/
+#  2. Thay locket-photobooth.nguyenhominhquan2906.workers.dev bằng domain Cloudflare Worker sau khi deploy
+# ==============================================================================
+
+[Rule]
+# Chặn QUIC/HTTP3 (UDP 443) để ép app dùng TCP -> Shadowrocket MITM hoạt động ổn định
+AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+AND,((DOMAIN,firebaseremoteconfig.googleapis.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.revenuecat.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.rc-backup.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,api.locketcamera.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN-SUFFIX,locketcamera.com),(PROTOCOL,UDP)),REJECT
+AND,((DOMAIN,us-central1-locket-4252a.cloudfunctions.net),(PROTOCOL,UDP)),REJECT
+
+[Host]
+firebaseremoteconfigrealtime.googleapis.com = 0.0.0.0
+
+[URL Rewrite]
+# === PHOTOBOOTH: 307 (giữ nguyên POST + body) -> Cloudflare Worker -> Vercel compose-api ===
+^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/generateFilteredImage https://locket-photobooth.nguyenhominhquan2906.workers.dev/generateFilteredImage 307
+^https?:\/\/(api\.locketcamera\.com|us-central1-locket-4252a\.cloudfunctions\.net)\/getFilters https://locket-photobooth.nguyenhominhquan2906.workers.dev/getFilters 307
+
+[Script]
+# === CORE: Mở khóa Gold VIP ===
+revenuecat = type=http-response, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket.js, requires-body=true, max-size=-1, timeout=60
+
+# === CORE: Xóa ETag cache (RevenueCat + Firebase Remote Config) ===
+deleteHeader = type=http-request, pattern=^https:\/\/(api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers)|firebaseremoteconfig\.googleapis\.com\/v1\/.+), script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/deleteHeader.js, timeout=60
+
+# === CORE: Firebase Remote Config unlock (Gold + Video dài + Caption + 36 Photobooth/Khung) ===
+locket_rc = type=http-response, pattern=^https?:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/[^\/]+\/.+, script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket_remote.js, requires-body=true, max-size=-1, timeout=60
+
+# === CORE: Badge Gold + Moment Unlocker ===
+locket_badge = type=http-request, pattern=^https:\/\/api\.locketcamera\.com\/changeProfileInfo, script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket_profile.js, timeout=60
+locket_user = type=http-response, pattern=^https:\/\/api\.locketcamera\.com\/.+, script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket_profile.js, requires-body=true, max-size=-1, timeout=60
+
+[MITM]
+hostname = %APPEND% api.revenuecat.com, api.rc-backup.com, firebaseremoteconfig.googleapis.com, api.locketcamera.com, cdn.locketcamera.com, *.locketcamera.com, us-central1-locket-4252a.cloudfunctions.net, locket-photobooth.nguyenhominhquan2906.workers.dev

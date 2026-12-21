@@ -1,0 +1,20 @@
+name = "locket-photobooth"
+main = "src/index.js"
+compatibility_date = "2024-09-01"
+
+# Tạo KV namespace cho phiên chụp Photobooth + lưu ảnh tạm (15 phút):
+#   npx wrangler kv namespace create CAPTURE
+# Rồi dán ID mới vào dòng id bên dưới:
+[[kv_namespaces]]
+binding = "CAPTURE"
+id = "0e1cb5dce99d43f6af87ae62c9161509"
+
+# Các secret cần set trước khi deploy:
+#   npx wrangler secret put IMG_SIGNING_KEY   # chuỗi random >= 32 ký tự
+#   npx wrangler secret put COMPOSE_SECRET    # khớp với COMPOSE_SECRET trên Vercel
+
+[vars]
+# Link endpoint Vercel sau khi deploy thư mục compose-api/:
+COMPOSE_URL = "https://locket-photobooth-compose-nguyenhominhquan2906-7281s-projects.vercel.app/api/compose"
+# (Tuỳ chọn) Link raw js/ai_filters.json trên GitHub của bạn; bỏ trống sẽ dùng danh sách tích hợp sẵn trong Worker
+# FILTERS_JSON_URL = "https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/js/ai_filters.json"
