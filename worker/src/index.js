@@ -173,6 +173,12 @@ const PHOTOBOOTH = {
   pb_2cut_baby_blue: { layout: "grid1x2", bg: "#e0f2fe", gap: 40, frame: FRAME_BASE + "pb_2cut_baby_blue.png", name: "2 Ảnh Dọc Xanh Pastel", category: "Photobooth 2 Ô 📸" },
   pb_2cut_cream: { layout: "grid1x2", bg: "#fef3c7", gap: 40, frame: FRAME_BASE + "pb_2cut_cream.png", name: "2 Ảnh Dọc Kem Vintage", category: "Photobooth 2 Ô 📸" },
   pb_2cut_matcha: { layout: "grid1x2", bg: "#dcfce7", gap: 40, frame: FRAME_BASE + "pb_2cut_matcha.png", name: "2 Ảnh Dọc Matcha", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_white: { layout: "grid2x1", bg: "#ffffff", gap: 40, frame: FRAME_BASE + "pb_2cut_h_white.png", name: "2 Ảnh Ngang Trắng Basic", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_black: { layout: "grid2x1", bg: "#111111", gap: 40, frame: FRAME_BASE + "pb_2cut_h_black.png", name: "2 Ảnh Ngang Đen Minimal", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_pastel_pink: { layout: "grid2x1", bg: "#fce7f3", gap: 40, frame: FRAME_BASE + "pb_2cut_h_pastel_pink.png", name: "2 Ảnh Ngang Hồng Pastel", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_baby_blue: { layout: "grid2x1", bg: "#e0f2fe", gap: 40, frame: FRAME_BASE + "pb_2cut_h_baby_blue.png", name: "2 Ảnh Ngang Xanh Pastel", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_cream: { layout: "grid2x1", bg: "#fef3c7", gap: 40, frame: FRAME_BASE + "pb_2cut_h_cream.png", name: "2 Ảnh Ngang Kem Vintage", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_h_matcha: { layout: "grid2x1", bg: "#dcfce7", gap: 40, frame: FRAME_BASE + "pb_2cut_h_matcha.png", name: "2 Ảnh Ngang Matcha", category: "Photobooth 2 Ô 📸" },
 };
 
 const IMG_HOST_FIELDS = ["imageUrl", "image_url", "inputUrl", "input_url", "url", "downloadUrl", "download_url"];
@@ -633,7 +639,7 @@ async function handleUploadFrame(request, env, url, corsHeaders) {
   const uid = String(form.get("uid") || "").trim().toLowerCase();
   const name = String(form.get("name") || "").trim();
   const rawLayout = String(form.get("layout") || "grid2x2");
-  const layout = ["frame1x1", "grid1x2", "grid2x2", "grid2x3"].includes(rawLayout) ? rawLayout : "grid2x2";
+  const layout = ["frame1x1", "grid1x2", "grid2x1", "grid2x2", "grid2x3"].includes(rawLayout) ? rawLayout : "grid2x2";
   const bg = /^#[0-9a-fA-F]{6}$/.test(String(form.get("bg") || "")) ? String(form.get("bg")) : "#ffffff";
   const gap = Math.max(0, Math.min(120, parseInt(form.get("gap") || "24", 10) || 24));
   const inset = Math.max(0, Math.min(200, parseInt(form.get("inset") || "0", 10) || 0));
@@ -664,7 +670,7 @@ async function handleUploadFrame(request, env, url, corsHeaders) {
     inset: layout === "frame1x1" ? inset : undefined,
     frame: frameUrl,
     name: name,
-    category: layout === "grid2x3" ? "Photobooth 6 Ô 📸" : layout === "grid1x2" ? "Photobooth 2 Ô 📸" : layout === "grid2x2" ? "Photobooth 📸" : "Khung Viền 🖼️",
+    category: layout === "grid2x3" ? "Photobooth 6 Ô 📸" : (layout === "grid1x2" || layout === "grid2x1") ? "Photobooth 2 Ô 📸" : layout === "grid2x2" ? "Photobooth 📸" : "Khung Viền 🖼️",
     custom: true,
     createdAt: Date.now()
   };
@@ -731,8 +737,8 @@ function buildDefaultFilterList(allMap) {
         url: cfg.frame,
         iconUrl: cfg.frame,
         remoteImage: cfg.frame,
-        sfSymbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
-        symbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
+        sfSymbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x1" ? "rectangle.split.1x2" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
+        symbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x1" ? "rectangle.split.1x2" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
         emoji: ""
       },
       outputUrl: null,
@@ -826,6 +832,9 @@ function photoboothConfig(filterId, allMap) {
   if (/(6cut|2x3)/.test(id)) {
     return { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: null };
   }
+  if (/(2cut_h|2x1)/.test(id)) {
+    return { layout: "grid2x1", bg: "#ffffff", gap: 40, frame: null };
+  }
   if (/(2cut|1x2)/.test(id)) {
     return { layout: "grid1x2", bg: "#ffffff", gap: 40, frame: null };
   }
@@ -904,7 +913,7 @@ async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filt
     return json({ error: "storage_unavailable" }, corsHeaders, 502);
   }
 
-  const maxShots = cfg.layout === "grid2x3" ? 6 : cfg.layout === "grid2x2" ? 4 : cfg.layout === "grid1x2" ? 2 : 1;
+  const maxShots = cfg.layout === "grid2x3" ? 6 : cfg.layout === "grid2x2" ? 4 : (cfg.layout === "grid1x2" || cfg.layout === "grid2x1") ? 2 : 1;
   let cells = [imageUrl];
   if (maxShots > 1) {
     const skh = await sessionKeyFromAuth(auth);

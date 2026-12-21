@@ -121,9 +121,9 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: "invalid_body" });
   }
 
-  const allowedLayouts = new Set(["frame1x1", "grid1x2", "grid2x2", "grid2x3"]);
+  const allowedLayouts = new Set(["frame1x1", "grid1x2", "grid2x1", "grid2x2", "grid2x3"]);
   const layout = allowedLayouts.has(body.layout) ? body.layout : "frame1x1";
-  const maxCells = layout === "grid2x3" ? 6 : layout === "grid2x2" ? 4 : layout === "grid1x2" ? 2 : 1;
+  const maxCells = layout === "grid2x3" ? 6 : layout === "grid2x2" ? 4 : (layout === "grid1x2" || layout === "grid2x1") ? 2 : 1;
   const cells = Array.isArray(body.cells) ? body.cells.slice(0, maxCells) : [];
   if (cells.length === 0) {
     return res.status(400).json({ error: "missing_cells" });
@@ -186,6 +186,22 @@ module.exports = async function handler(req, res) {
       const positions = [
         { left: marginX, top: marginY },
         { left: marginX + cellW + gap, top: marginY }
+      ];
+      for (let i = 0; i < cellBuffers.length && i < 2; i++) {
+        const resized = await sharp(cellBuffers[i])
+          .rotate()
+          .resize(cellW, cellH, { fit: "cover", position: "centre" })
+          .toBuffer();
+        composites.push({ input: resized, left: positions[i].left, top: positions[i].top });
+      }
+    } else if (layout === "grid2x1") {
+      const marginX = 80;
+      const marginY = 60;
+      const cellW = CANVAS_SIZE - marginX * 2;
+      const cellH = Math.floor((CANVAS_SIZE - marginY * 2 - gap) / 2);
+      const positions = [
+        { left: marginX, top: marginY },
+        { left: marginX, top: marginY + cellH + gap }
       ];
       for (let i = 0; i < cellBuffers.length && i < 2; i++) {
         const resized = await sharp(cellBuffers[i])
