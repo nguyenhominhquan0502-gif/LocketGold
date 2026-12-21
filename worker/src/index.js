@@ -32,6 +32,8 @@ let _lastTok = "";
 let _lastTokAt = 0;
 let _lastAc = "";
 let _lastAcAt = 0;
+let _usersCache = null;
+let _usersCacheAt = 0;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
 const PHOTOBOOTH = {
@@ -402,7 +404,46 @@ async function cacheLocketToken(env, auth, appCheck) {
   }
 }
 
-async function getApprovedUsersList(env) {
+function hasSupabase(env) {
+  return !!(env && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function supabaseHeaders(env, prefer) {
+  const h = {
+    "Content-Type": "application/json",
+    "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+    "Authorization": "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  if (prefer) h["Prefer"] = prefer;
+  return h;
+}
+
+async function getApprovedUsersList(env, skipCache) {
+  if (hasSupabase(env)) {
+    const now = Date.now();
+    if (!skipCache && _usersCache && (now - _usersCacheAt) < 10000) {
+      return _usersCache;
+    }
+    try {
+      const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+      const r = await fetch(baseUrl + "/rest/v1/approved_users?select=*&order=approved_at.desc", {
+        headers: supabaseHeaders(env)
+      });
+      if (r.ok) {
+        const rows = await r.json();
+        const mapped = Array.isArray(rows) ? rows.map((row) => ({
+          username: String(row.username || "").trim().toLowerCase(),
+          uid: String(row.uid || "").trim(),
+          name: String(row.name || "").trim(),
+          avatar: String(row.avatar || "").trim(),
+          approvedAt: Number(row.approved_at || 0)
+        })) : [];
+        _usersCache = mapped;
+        _usersCacheAt = now;
+        return mapped;
+      }
+    } catch (_) {}
+  }
   if (!env.CAPTURE) return [];
   try {
     const raw = await env.CAPTURE.get(APPROVED_USERS_KV_KEY);
@@ -414,8 +455,59 @@ async function getApprovedUsersList(env) {
   }
 }
 
+async function upsertSupabaseUser(env, entry) {
+  if (!hasSupabase(env)) return false;
+  _usersCache = null;
+  _usersCacheAt = 0;
+  try {
+    const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+    const row = {
+      username: entry.username || entry.uid,
+      uid: entry.uid || "",
+      name: entry.name || "",
+      avatar: entry.avatar || "",
+      approved_at: entry.approvedAt || Date.now()
+    };
+    const r = await fetch(baseUrl + "/rest/v1/approved_users?on_conflict=username", {
+      method: "POST",
+      headers: supabaseHeaders(env, "resolution=merge-duplicates,return=minimal"),
+      body: JSON.stringify(row)
+    });
+    return r.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function deleteSupabaseUser(env, target) {
+  if (!hasSupabase(env)) return false;
+  _usersCache = null;
+  _usersCacheAt = 0;
+  try {
+    const baseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+    const q = encodeURIComponent(target);
+    const r = await fetch(baseUrl + "/rest/v1/approved_users?or=(username.eq." + q + ",uid.eq." + q + ")", {
+      method: "DELETE",
+      headers: supabaseHeaders(env)
+    });
+    return r.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function saveApprovedUsersList(env, list) {
-  await env.CAPTURE.put(APPROVED_USERS_KV_KEY, JSON.stringify(list));
+  _usersCache = null;
+  _usersCacheAt = 0;
+  if (hasSupabase(env)) {
+    for (const entry of list) {
+      await upsertSupabaseUser(env, entry);
+    }
+    return;
+  }
+  if (env.CAPTURE) {
+    await env.CAPTURE.put(APPROVED_USERS_KV_KEY, JSON.stringify(list));
+  }
 }
 
 async function backfillPendingUsersWithToken(env, authHeaderOrToken) {
@@ -476,13 +568,14 @@ async function isUserApproved(env, uid, username) {
       break;
     }
   }
-  if (matchedIdx >= 0 && env.CAPTURE) {
+  if (matchedIdx >= 0) {
     const m = list[matchedIdx];
     let updated = false;
     if (id && !m.uid) { m.uid = id; updated = true; }
     if (u && !m.username) { m.username = u; updated = true; }
     if (updated) {
-      try { await saveApprovedUsersList(env, list); } catch (_) { }
+      if (hasSupabase(env)) await upsertSupabaseUser(env, m);
+      else if (env.CAPTURE) { try { await saveApprovedUsersList(env, list); } catch (_) { } }
     }
   }
   return matchedIdx >= 0;
@@ -517,15 +610,15 @@ async function handleListUsers(request, env, corsHeaders) {
   if (!isAdminAuthorized(request, env)) {
     return json({ error: "unauthorized" }, corsHeaders, 401);
   }
-  const users = await getApprovedUsersList(env);
-  return json({ users: users }, corsHeaders);
+  const users = await getApprovedUsersList(env, true);
+  return json({ users: users, backend: hasSupabase(env) ? "supabase" : "kv" }, corsHeaders);
 }
 
 async function handleApproveUser(request, env, corsHeaders) {
   if (!isAdminAuthorized(request, env)) {
     return json({ error: "unauthorized" }, corsHeaders, 401);
   }
-  if (!env.CAPTURE) {
+  if (!hasSupabase(env) && !env.CAPTURE) {
     return json({ error: "storage_unavailable" }, corsHeaders, 502);
   }
   let body = null;
@@ -573,7 +666,11 @@ async function handleApproveUser(request, env, corsHeaders) {
   };
   if (idx >= 0) list[idx] = entry;
   else list.unshift(entry);
-  await saveApprovedUsersList(env, list);
+  if (hasSupabase(env)) {
+    await upsertSupabaseUser(env, entry);
+  } else {
+    await saveApprovedUsersList(env, list);
+  }
   return json({ ok: true, user: entry }, corsHeaders);
 }
 
@@ -581,12 +678,12 @@ async function handleKickUser(request, env, key, corsHeaders) {
   if (!isAdminAuthorized(request, env)) {
     return json({ error: "unauthorized" }, corsHeaders, 401);
   }
-  if (!env.CAPTURE) {
+  if (!hasSupabase(env) && !env.CAPTURE) {
     return json({ error: "storage_unavailable" }, corsHeaders, 502);
   }
   const target = String(key || "").trim().toLowerCase();
   if (!target) return json({ error: "invalid_key" }, corsHeaders, 400);
-  const list = await getApprovedUsersList(env);
+  const list = await getApprovedUsersList(env, true);
   const next = list.filter((x) => {
     const xu = String(x.username || "").trim().toLowerCase();
     const xid = String(x.uid || "").trim().toLowerCase();
@@ -595,7 +692,11 @@ async function handleKickUser(request, env, key, corsHeaders) {
   if (next.length === list.length) {
     return json({ error: "not_found" }, corsHeaders, 404);
   }
-  await saveApprovedUsersList(env, next);
+  if (hasSupabase(env)) {
+    await deleteSupabaseUser(env, target);
+  } else {
+    await saveApprovedUsersList(env, next);
+  }
   return json({ ok: true, deleted: target }, corsHeaders);
 }
 
