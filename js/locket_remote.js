@@ -54,10 +54,6 @@ const widgetFrameConfig = {
 // (Mỗi dòng là 1 nhãn, bạn có thể thêm mới, xóa bớt hoặc đảo vị trí nhãn)
 // =============================================================================
 const overlayDynamicCaptions = [
-  "itsduyah_vip",      // Nút 1: Tên cá nhân / Admin
-  "itsduyah_web",      // Nút 2: Website / Kênh (Trước đây là itsduyah.COM)
-  "itsdutah_gold",     // Nút 3: Locket Gold (Trước đây là LocketLAM)
-  "itsduyah_quote",    // Nút 4: Slogan / Quote (Bug là tính năng)
   "standard",
   "poll",
   "color_palette",
@@ -84,122 +80,6 @@ const overlayDynamicCaptions = [
 // (Định nghĩa màu sắc Gradient, Icon Emoji, Text chữ cho từng nhãn dán)
 // =============================================================================
 const overlayItems = [
-  {
-    "section": "👑 Độc quyền itsduyah",
-    "items": [
-      // -----------------------------------------------------------------------
-      // 👑 NÚT 1: TÊN BẠN / ADMIN
-      // -----------------------------------------------------------------------
-      {
-        "overlay_id": "caption:itsduyah_vip",
-        "source": "remote",
-        "caption": {
-          "background": {
-            "colors": [
-              "#0052D4",
-              "#4364F7",
-              "#6FB1FC"
-            ]
-          },
-          "icon": {
-            "data": "👑",
-            "type": "emoji"
-          },
-          "max_lines": 1,
-          "text": "itsduyah",
-          "localized_text": {
-            "en": "itsduyah",
-            "vn": "itsduyah"
-          },
-          "text_color": "#FFFFFF",
-          "type": "static_content"
-        }
-      },
-      // -----------------------------------------------------------------------
-      // 🌐 NÚT 2: ĐÂY CHÍNH LÀ NÚT "itsduyah.COM" (Bạn sửa tên ở 'vn' và 'text')
-      // -----------------------------------------------------------------------
-      {
-        "overlay_id": "caption:itsduyah_web",
-        "source": "remote",
-        "caption": {
-          "background": {
-            "colors": [
-              "#0F2027",
-              "#203A43",
-              "#2C5364"
-            ]
-          },
-          "icon": {
-            "data": "🌐",
-            "type": "emoji"
-          },
-          "max_lines": 1,
-          "text": "fb.com/itsduyah",
-          "localized_text": {
-            "en": "fb.com/itsduyah",
-            "vn": "fb.com/itsduyah"
-          },
-          "text_color": "#00E5FF",
-          "type": "static_content"
-        }
-      },
-      // -----------------------------------------------------------------------
-      // 💛 NÚT 3: ĐÂY CHÍNH LÀ NÚT "LocketLAM" (Bạn sửa tên ở 'vn' và 'text')
-      // -----------------------------------------------------------------------
-      {
-        "overlay_id": "caption:dn_gold",
-        "source": "remote",
-        "caption": {
-          "background": {
-            "colors": [
-              "#FFD700",
-              "#FFA500"
-            ]
-          },
-          "icon": {
-            "data": "💛",
-            "type": "emoji"
-          },
-          "max_lines": 1,
-          "text": "LOCKET GOLD",
-          "localized_text": {
-            "en": "LOCKET GOLD",
-            "vn": "LOCKET GOLD"
-          },
-          "text_color": "#1A1A1A",
-          "type": "static_content"
-        }
-      },
-      // -----------------------------------------------------------------------
-      // 🐳 NÚT 4: SLOGAN / QUOTE (Bug là tính năng)
-      // -----------------------------------------------------------------------
-      {
-        "overlay_id": "caption:dn_quote",
-        "source": "remote",
-        "caption": {
-          "background": {
-            "colors": [
-              "#0A192F",
-              "#172A45",
-              "#304D6D"
-            ]
-          },
-          "icon": {
-            "data": "🐳",
-            "type": "emoji"
-          },
-          "max_lines": 1,
-          "text": "Bug là tính năng",
-          "localized_text": {
-            "en": "Bug là tính năng",
-            "vn": "Bug là tính năng"
-          },
-          "text_color": "#64FFDA",
-          "type": "static_content"
-        }
-      }
-    ]
-  },
   {
     "section": "🎨 General",
     "items": [
@@ -573,25 +453,8 @@ const overlayItems = [
     ]
   },
   {
-    "section": "🎨 Decorative by itsduyah",
+    "section": "🎨 Decorative",
     "items": [
-      {
-        "overlay_id": "caption:itsduyah",
-        "source": "remote",
-        "caption": {
-          "background": {
-            "colors": [
-              "#B8E7FF",
-              "#A8F5D0",
-              "#DCCBFF"
-            ]
-          },
-          "max_lines": 1,
-          "text": "💻 itsduyah",
-          "text_color": "#183153",
-          "type": "static_content"
-        }
-      },
       {
         "overlay_id": "caption:feeling_cute",
         "source": "remote",
