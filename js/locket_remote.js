@@ -21,7 +21,7 @@ const popupConfig = {
   "tag": "LOCKET GOLD",
   "tag_gradient": true,
   "tag_style": "gold_gradient",
-  "title": "Mở khoá Locket Gold 💛 thành công",
+  "title": "Đã mở Locket Gold 💛",
   "feature_set": [
     {
       "title": "Nhớ follow FB: Nguyễn Hồ Minh Quân nhé!",
@@ -30,7 +30,7 @@ const popupConfig = {
     }
   ],
   "primary_button_title": "Xong",
-  "campaign": "locket_gold_welcome_v3",
+  "campaign": "locket_gold_welcome_v4",
   "start_at": "2020-01-01T00:00:00",
   "end_at": "3000-12-31T23:59:59",
   "use_local_time_zone": true
