@@ -201,13 +201,15 @@
         <h2>Kiểm tra & Duyệt Locket Gold</h2>
         <label>Username Locket cần kiểm tra / cấp quyền</label>
         <input id="lookupUser" placeholder="vd: minhquan.05" />
-        <label>Token / Email Locket (tuỳ chọn để Check Info từ Locket)</label>
-        <input id="locketTokenInput" placeholder="Dán Bearer token hoặc Email Locket..." />
-        <input id="locketPassInput" type="password" placeholder="Mật khẩu Locket (nếu dùng Email)" style="margin-top:6px" />
         <div class="row2" style="margin-top:10px">
           <button class="btn btn-ghost" id="lookupBtn" style="margin-top:0">Check Info</button>
           <button class="btn btn-primary" id="quickApproveBtn" style="margin-top:0">Cấp Gold nhanh</button>
         </div>
+        <details id="tokenDetails" style="margin-top:8px">
+          <summary style="font-size:0.78rem;color:var(--muted);cursor:pointer">Cấu hình token / đăng nhập 1 lần (nếu chưa mở app)</summary>
+          <input id="locketTokenInput" placeholder="Bearer token hoặc Email Locket..." style="margin-top:6px" />
+          <input id="locketPassInput" type="password" placeholder="Mật khẩu Locket (lưu refresh token tự động)" style="margin-top:6px" />
+        </details>
         <div id="lookupResult" style="margin-top:10px"></div>
         <div class="status" id="userStatusMsg"></div>
       </div>
@@ -513,6 +515,10 @@
         });
         const j = await r.json();
         if (!r.ok || !j.user) {
+          if (j.error === "missing_locket_token") {
+            const td = document.getElementById("tokenDetails");
+            if (td) td.open = true;
+          }
           return setUserStatus("Tra cứu thất bại: " + (j.detail || j.error || r.status), false);
         }
         const u = j.user;

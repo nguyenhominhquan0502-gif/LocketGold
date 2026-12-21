@@ -24,6 +24,8 @@ const CUSTOM_FRAMES_KV_KEY = "custom_frames";
 const HIDDEN_FRAMES_KV_KEY = "hidden_frames";
 const APPROVED_USERS_KV_KEY = "approved_users";
 const LOCKET_TOKEN_KV_KEY = "locket_lookup_token";
+const LOCKET_REFRESH_KV_KEY = "locket_refresh_token";
+const LOCKET_FIREBASE_KEY = "AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
@@ -195,7 +197,7 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
       "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id, X-Admin-Secret"
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id, X-Admin-Secret, X-Locket-Token"
     };
 
     if (request.method === "OPTIONS") {
@@ -241,7 +243,7 @@ export default {
       }
 
       if (path === "/api/check-access" && request.method === "GET") {
-        return await handleCheckAccess(url, env, corsHeaders);
+        return await handleCheckAccess(request, url, env, corsHeaders, ctx);
       }
 
       if (path === "/api/users" && request.method === "GET") {
@@ -403,7 +405,11 @@ async function isUserApproved(env, uid, username) {
   });
 }
 
-async function handleCheckAccess(url, env, corsHeaders) {
+async function handleCheckAccess(request, url, env, corsHeaders, ctx) {
+  const locketTok = request.headers.get("X-Locket-Token") || "";
+  if (locketTok && ctx && ctx.waitUntil) {
+    ctx.waitUntil(cacheLocketToken(env, locketTok));
+  }
   const uid = String(url.searchParams.get("uid") || "").trim();
   const username = String(url.searchParams.get("username") || "").trim().toLowerCase();
   const allowed = await isUserApproved(env, uid, username);
@@ -478,6 +484,52 @@ async function handleKickUser(request, env, key, corsHeaders) {
   return json({ ok: true, deleted: target }, corsHeaders);
 }
 
+async function refreshLocketIdToken(env) {
+  let rt = env.LOCKET_REFRESH_TOKEN || "";
+  if (!rt && env.CAPTURE) {
+    try { rt = (await env.CAPTURE.get(LOCKET_REFRESH_KV_KEY)) || ""; } catch (_) {}
+  }
+  if (!rt) return "";
+  try {
+    const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + LOCKET_FIREBASE_KEY, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Ios-Bundle-Identifier": "com.locket.Locket"
+      },
+      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt)
+    });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.id_token) {
+      if (env.CAPTURE) {
+        try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, j.id_token, { expirationTtl: 3000 }); } catch (_) {}
+        if (j.refresh_token) {
+          try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, j.refresh_token); } catch (_) {}
+        }
+      }
+      return j.id_token;
+    }
+  } catch (_) {}
+  return "";
+}
+
+async function fetchLocketUser(token, username) {
+  const r = await fetch("https://api.locketcamera.com/getUserByUsername", {
+    method: "POST",
+    headers: {
+      "Accept": "*/*",
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json",
+      "X-Client-Version": "iOS/FirebaseSDK/10.23.1/FirebaseCore-iOS",
+      "X-Firebase-GMPID": "1:641029076083:ios:cc8eb46290d69b234fa606",
+      "X-Ios-Bundle-Identifier": "com.locket.Locket"
+    },
+    body: JSON.stringify({ data: { username: username } })
+  });
+  const j = await r.json().catch(() => ({}));
+  return { r, j };
+}
+
 async function handleLocketLookup(request, env, corsHeaders) {
   if (!isAdminAuthorized(request, env)) {
     return json({ error: "unauthorized" }, corsHeaders, 401);
@@ -496,9 +548,12 @@ async function handleLocketLookup(request, env, corsHeaders) {
   const password = String(body.password || "");
 
   if (!token && email && password) {
-    const authRes = await fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword?key=AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So", {
+    const authRes = await fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/verifyPassword?key=" + LOCKET_FIREBASE_KEY, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Ios-Bundle-Identifier": "com.locket.Locket"
+      },
       body: JSON.stringify({ email: email, password: password, returnSecureToken: true, clientType: "CLIENT_TYPE_IOS" })
     });
     const authJson = await authRes.json().catch(() => ({}));
@@ -506,33 +561,33 @@ async function handleLocketLookup(request, env, corsHeaders) {
       return json({ error: "locket_login_failed", detail: authJson.error && authJson.error.message ? authJson.error.message : "invalid_credentials" }, corsHeaders, 400);
     }
     token = authJson.idToken;
+    if (authJson.refreshToken && env.CAPTURE) {
+      try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, authJson.refreshToken); } catch (_) {}
+    }
   }
 
   if (!token && env.CAPTURE) {
     try { token = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) {}
   }
+  if (!token) {
+    token = await refreshLocketIdToken(env);
+  }
 
   if (!token) {
-    return json({ error: "missing_locket_token", detail: "Cần nhập Token hoặc Email/Pass Locket (hoặc mở Locket 1 lần với module) để tra cứu." }, corsHeaders, 400);
+    return json({ error: "missing_locket_token", detail: "Chưa có token tra cứu. Hãy mở app Locket (có bật module) 1 lần hoặc nhập Email/Pass 1 lần để lưu tự động." }, corsHeaders, 400);
   }
 
   if (env.CAPTURE) {
     try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, token, { expirationTtl: 3000 }); } catch (_) {}
   }
 
-  const r = await fetch("https://api.locketcamera.com/getUserByUsername", {
-    method: "POST",
-    headers: {
-      "Accept": "*/*",
-      "Authorization": "Bearer " + token,
-      "Content-Type": "application/json",
-      "X-Client-Version": "iOS/FirebaseSDK/10.23.1/FirebaseCore-iOS",
-      "X-Firebase-GMPID": "1:641029076083:ios:cc8eb46290d69b234fa606",
-      "X-Ios-Bundle-Identifier": "com.locket.Locket"
-    },
-    body: JSON.stringify({ data: { username: username } })
-  });
-  const j = await r.json().catch(() => ({}));
+  let { r, j } = await fetchLocketUser(token, username);
+  if (r.status === 401) {
+    const refreshed = await refreshLocketIdToken(env);
+    if (refreshed) {
+      ({ r, j } = await fetchLocketUser(refreshed, username));
+    }
+  }
   if (!r.ok || (j.result && j.result.status && j.result.status !== 200)) {
     return json({ error: "lookup_failed", status: r.status, detail: j }, corsHeaders, 502);
   }

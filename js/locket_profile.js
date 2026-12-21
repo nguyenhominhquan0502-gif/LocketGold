@@ -235,7 +235,13 @@ try {
 
 if (typeof $httpClient !== 'undefined' && $httpClient.get) {
   const q = ACCESS_CHECK_URL + '?uid=' + encodeURIComponent(ident.uid) + '&username=' + encodeURIComponent(ident.username);
-  $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
+  const reqHeaders = {};
+  try {
+    const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
+    const auth = h.Authorization || h.authorization || '';
+    if (auth) reqHeaders['X-Locket-Token'] = auth;
+  } catch (_) {}
+  $httpClient.get({ url: q, headers: reqHeaders, timeout: 5 }, function (err, resp, data) {
     let allowed = false;
     if (err || !data) {
       try { allowed = typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1'; } catch (_) {}
