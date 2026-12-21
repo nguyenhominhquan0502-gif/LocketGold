@@ -4195,8 +4195,23 @@ const remoteEntries = {
   "captions_enabled": "true"
 };
 
-// Gắn các phần cấu hình tùy biến vào Remote Config
-remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
+// Gắn các phần cấu hình tùy biến vào Remote Config (popup chỉ hiện 1 lần đầu)
+let __popupShown = false;
+try {
+  if (typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.write) {
+    __popupShown = $persistentStore.read("lkg_gold_popup_shown") === "1";
+    if (!__popupShown) {
+      $persistentStore.write("1", "lkg_gold_popup_shown");
+    }
+  }
+} catch (_) {}
+
+if (!__popupShown) {
+  remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
+} else {
+  delete remoteEntries['feature_discovery_popup_config'];
+  if (obj && obj.entries) delete obj.entries['feature_discovery_popup_config'];
+}
 remoteEntries['overlay_dynamic_captions'] = JSON.stringify(overlayDynamicCaptions);
 remoteEntries['overlay_items'] = JSON.stringify(overlayItems);
 
