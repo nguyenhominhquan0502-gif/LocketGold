@@ -270,14 +270,18 @@ export default {
         }
         const gfUid = decodeJwtUid(gfAuth);
         if (gfUid) {
-          const allowed = await isUserApproved(env, gfUid, "");
+          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gfAuth));
+          let allowed = await isUserApproved(env, gfUid, "");
+          if (!allowed) {
+            await backfillPendingUsersWithToken(env, gfAuth);
+            allowed = await isUserApproved(env, gfUid, "");
+          }
           if (!allowed) {
             const emptyData = { filters: [], friend_filters: [] };
             return new Response(JSON.stringify({ result: { data: emptyData, status: 200 }, data: emptyData, status: 200 }), {
               headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, corsHeaders)
             });
           }
-          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gfAuth));
         }
         return await handleGetFilters(env, corsHeaders);
       }
@@ -289,11 +293,15 @@ export default {
         }
         const gUid = decodeJwtUid(gAuth);
         if (gUid) {
-          const allowed = await isUserApproved(env, gUid, "");
+          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gAuth));
+          let allowed = await isUserApproved(env, gUid, "");
+          if (!allowed) {
+            await backfillPendingUsersWithToken(env, gAuth);
+            allowed = await isUserApproved(env, gUid, "");
+          }
           if (!allowed) {
             return json({ error: "not_activated" }, corsHeaders, 403);
           }
-          if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, gAuth));
         }
         const qImg = url.searchParams.get("image_url") || url.searchParams.get("imageUrl");
         if (qImg) {
@@ -393,26 +401,91 @@ async function saveApprovedUsersList(env, list) {
   await env.CAPTURE.put(APPROVED_USERS_KV_KEY, JSON.stringify(list));
 }
 
+async function backfillPendingUsersWithToken(env, authHeaderOrToken) {
+  if (!env.CAPTURE) return false;
+  const list = await getApprovedUsersList(env);
+  const pending = list.filter((item) => item.username && !item.uid);
+  if (pending.length === 0) return false;
+
+  let tok = String(authHeaderOrToken || "").replace(/^Bearer\s+/i, "").trim();
+  if (!tok) {
+    try { tok = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) {}
+  }
+  if (!tok) {
+    tok = await refreshLocketIdToken(env);
+  }
+  if (!tok) return false;
+
+  let changed = false;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!item.username || item.uid) continue;
+    try {
+      const { r, j } = await fetchLocketUser(tok, item.username);
+      if (r.ok && (!j.result || !j.result.status || j.result.status === 200)) {
+        const u = (j.result && j.result.data) || j.data || j.result || j;
+        if (u && u.uid) {
+          const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+          list[i] = {
+            username: String(u.username || item.username).trim().toLowerCase(),
+            uid: String(u.uid).trim(),
+            name: fullName || item.name || item.username,
+            avatar: u.profile_picture_url || item.avatar || "",
+            approvedAt: item.approvedAt || Date.now()
+          };
+          changed = true;
+        }
+      }
+    } catch (_) {}
+  }
+  if (changed) {
+    await saveApprovedUsersList(env, list);
+  }
+  return changed;
+}
+
 async function isUserApproved(env, uid, username) {
   const list = await getApprovedUsersList(env);
   const u = String(username || "").trim().toLowerCase();
   const id = String(uid || "").trim();
   if (!u && !id) return false;
-  return list.some((item) => {
+  let matchedIdx = -1;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
     const iu = String(item.username || "").trim().toLowerCase();
     const iid = String(item.uid || "").trim();
-    return (u && iu && iu === u) || (id && iid && iid === id);
-  });
+    if ((u && iu && iu === u) || (id && iid && iid === id)) {
+      matchedIdx = i;
+      break;
+    }
+  }
+  if (matchedIdx >= 0 && env.CAPTURE) {
+    const m = list[matchedIdx];
+    let updated = false;
+    if (id && !m.uid) { m.uid = id; updated = true; }
+    if (u && !m.username) { m.username = u; updated = true; }
+    if (updated) {
+      try { await saveApprovedUsersList(env, list); } catch (_) {}
+    }
+  }
+  return matchedIdx >= 0;
 }
 
 async function handleCheckAccess(request, url, env, corsHeaders, ctx) {
   const locketTok = request.headers.get("X-Locket-Token") || "";
-  if (locketTok && ctx && ctx.waitUntil) {
-    ctx.waitUntil(cacheLocketToken(env, locketTok));
+  if (locketTok) {
+    if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, locketTok));
+    else await cacheLocketToken(env, locketTok);
   }
   const uid = String(url.searchParams.get("uid") || "").trim();
   const username = String(url.searchParams.get("username") || "").trim().toLowerCase();
-  const allowed = await isUserApproved(env, uid, username);
+  let allowed = await isUserApproved(env, uid, username);
+  if (!allowed && uid) {
+    const changed = await backfillPendingUsersWithToken(env, locketTok);
+    if (changed) {
+      allowed = await isUserApproved(env, uid, username);
+    }
+  }
   const payload = { allowed: allowed, uid: uid, username: username };
   if (allowed && url.searchParams.get("include_frames") === "1") {
     const allMap = await getMergedFramesMap(env);
@@ -441,12 +514,30 @@ async function handleApproveUser(request, env, corsHeaders) {
   if (!body || typeof body !== "object") {
     return json({ error: "invalid_body" }, corsHeaders, 400);
   }
-  const username = String(body.username || "").trim().toLowerCase();
-  const uid = String(body.uid || "").trim();
-  const name = String(body.name || "").trim();
-  const avatar = String(body.avatar || "").trim();
+  let username = String(body.username || "").trim().toLowerCase().replace(/^@/, "");
+  let uid = String(body.uid || "").trim();
+  let name = String(body.name || "").trim();
+  let avatar = String(body.avatar || "").trim();
   if (!username && !uid) {
     return json({ error: "missing_username_or_uid" }, corsHeaders, 400);
+  }
+  if (username && !uid) {
+    try {
+      let tok = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || "";
+      if (!tok) tok = await refreshLocketIdToken(env);
+      if (tok) {
+        const { r, j } = await fetchLocketUser(tok, username);
+        if (r.ok && (!j.result || !j.result.status || j.result.status === 200)) {
+          const u = (j.result && j.result.data) || j.data || j.result || j;
+          if (u && u.uid) {
+            uid = String(u.uid).trim();
+            const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+            if (fullName) name = fullName;
+            if (u.profile_picture_url) avatar = u.profile_picture_url;
+          }
+        }
+      }
+    } catch (_) {}
   }
   const list = await getApprovedUsersList(env);
   const idx = list.findIndex((x) => {

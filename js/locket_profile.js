@@ -13,13 +13,36 @@
 const url = (typeof $request !== 'undefined' && $request && $request.url) ? $request.url : '';
 const ACCESS_CHECK_URL = 'https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access';
 
-function extractIdentity(target, out) {
+function decodeJwtUidFromHeaders() {
+  try {
+    const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
+    const auth = h.Authorization || h.authorization || '';
+    const m = /Bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\./.exec(auth);
+    if (!m) return '';
+    let b64 = m[2].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const raw = (typeof atob === 'function') ? atob(b64) : '';
+    if (!raw) return '';
+    const payload = JSON.parse(raw);
+    return String(payload.user_id || payload.sub || '').trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+function extractIdentity(target, out, selfUid) {
   if (!target || typeof target !== 'object') return;
-  if (!out.uid && typeof target.uid === 'string' && target.uid.length > 8) out.uid = target.uid;
-  if (!out.username && typeof target.username === 'string' && target.username.length >= 2) out.username = target.username;
+  if (typeof target.uid === 'string' && target.uid.length > 8) {
+    if (!selfUid || target.uid === selfUid) {
+      if (!out.uid) out.uid = target.uid;
+      if (typeof target.username === 'string' && target.username.length >= 2) out.username = target.username;
+    }
+  } else if (!selfUid && !out.username && typeof target.username === 'string' && target.username.length >= 2) {
+    out.username = target.username;
+  }
   for (let k in target) {
     if (Object.prototype.hasOwnProperty.call(target, k) && typeof target[k] === 'object' && target[k] !== null) {
-      extractIdentity(target[k], out);
+      extractIdentity(target[k], out, selfUid);
     }
   }
 }
@@ -218,14 +241,16 @@ function runProfileLogic() {
 }
 
 let ident = { uid: '', username: '' };
+const __selfUid = decodeJwtUidFromHeaders();
+if (__selfUid) ident.uid = __selfUid;
 try {
   if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
-    ident.uid = $persistentStore.read('lkg_uid') || '';
+    if (!ident.uid) ident.uid = $persistentStore.read('lkg_uid') || '';
     ident.username = $persistentStore.read('lkg_username') || '';
   }
   if (typeof $response !== 'undefined' && $response && $response.body) {
     let parsed = JSON.parse($response.body);
-    extractIdentity(parsed, ident);
+    extractIdentity(parsed, ident, __selfUid);
     if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
       if (ident.uid) $persistentStore.write(ident.uid, 'lkg_uid');
       if (ident.username) $persistentStore.write(ident.username, 'lkg_username');
