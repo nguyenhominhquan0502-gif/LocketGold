@@ -143,6 +143,34 @@ const PHOTOBOOTH = {
   kl_shin_chan_cau_vong_sticker: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_shin_chan_cau_vong_sticker.png", name: "Shin-chan Cầu Vồng Sticker", category: "Khung Viền 🖼️" },
   kl_meo_cam_banh_quy_ngot: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_meo_cam_banh_quy_ngot.png", name: "Mèo Cam & Bánh Quy Ngọt", category: "Khung Viền 🖼️" },
   kl_hello_kitty_shin_chan_pastel: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_hello_kitty_shin_chan_pastel.png", name: "Hello Kitty × Shin-chan Pastel", category: "Khung Viền 🖼️" },
+  fh_2x2_basic_1: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_1.png", name: "Basic 1 (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_basic_2: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_2.png", name: "Basic 2 (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_basic_3: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_3.png", name: "Basic 3 (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_basic_4: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_4.png", name: "Basic 4 (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_basic_5: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_5.png", name: "Basic 5 (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_basic_photobooth: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_basic_photobooth.png", name: "Basic Photobooth (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_matcha: { layout: "grid2x2", bg: "#dcfce7", gap: 24, frame: FRAME_BASE + "fh_2x2_matcha.png", name: "Matcha (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_sweet_moments: { layout: "grid2x2", bg: "#fce7f3", gap: 24, frame: FRAME_BASE + "fh_2x2_sweet_moments.png", name: "Sweet Moments (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_cream_soda: { layout: "grid2x2", bg: "#fef3c7", gap: 24, frame: FRAME_BASE + "fh_2x2_cream_soda.png", name: "Cream Soda (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_retro_windows: { layout: "grid2x2", bg: "#e5e7eb", gap: 24, frame: FRAME_BASE + "fh_2x2_retro_windows.png", name: "Retro Windows (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_magazine: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "fh_2x2_magazine.png", name: "Magazine (4 Ô)", category: "Photobooth 📸" },
+  fh_2x2_camera_landscape: { layout: "grid2x2", bg: "#111111", gap: 24, frame: FRAME_BASE + "fh_2x2_camera_landscape.png", name: "Camera Landscape (4 Ô)", category: "Photobooth 📸" },
+  fh_2x3_basic_1: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_1.png", name: "Basic 1 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_basic_2: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_2.png", name: "Basic 2 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_basic_3: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_3.png", name: "Basic 3 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_basic_4: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_4.png", name: "Basic 4 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_basic_5: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_5.png", name: "Basic 5 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_basic_6: { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: FRAME_BASE + "fh_2x3_basic_6.png", name: "Basic 6 (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_loopy: { layout: "grid2x3", bg: "#fce7f3", gap: 18, frame: FRAME_BASE + "fh_2x3_loopy.png", name: "Loopy (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_shinosuke: { layout: "grid2x3", bg: "#fef3c7", gap: 18, frame: FRAME_BASE + "fh_2x3_shinosuke.png", name: "Shin-chan (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_hellokitty: { layout: "grid2x3", bg: "#fce7f3", gap: 18, frame: FRAME_BASE + "fh_2x3_hellokitty.png", name: "Hello Kitty (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  fh_2x3_y2k: { layout: "grid2x3", bg: "#e0f2fe", gap: 18, frame: FRAME_BASE + "fh_2x3_y2k.png", name: "Y2K (6 Ô)", category: "Photobooth 6 Ô 📸" },
+  pb_2cut_white: { layout: "grid1x2", bg: "#ffffff", gap: 40, frame: FRAME_BASE + "pb_2cut_white.png", name: "2 Ảnh Dọc Trắng Basic", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_black: { layout: "grid1x2", bg: "#111111", gap: 40, frame: FRAME_BASE + "pb_2cut_black.png", name: "2 Ảnh Dọc Đen Minimal", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_pastel_pink: { layout: "grid1x2", bg: "#fce7f3", gap: 40, frame: FRAME_BASE + "pb_2cut_pastel_pink.png", name: "2 Ảnh Dọc Hồng Pastel", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_baby_blue: { layout: "grid1x2", bg: "#e0f2fe", gap: 40, frame: FRAME_BASE + "pb_2cut_baby_blue.png", name: "2 Ảnh Dọc Xanh Pastel", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_cream: { layout: "grid1x2", bg: "#fef3c7", gap: 40, frame: FRAME_BASE + "pb_2cut_cream.png", name: "2 Ảnh Dọc Kem Vintage", category: "Photobooth 2 Ô 📸" },
+  pb_2cut_matcha: { layout: "grid1x2", bg: "#dcfce7", gap: 40, frame: FRAME_BASE + "pb_2cut_matcha.png", name: "2 Ảnh Dọc Matcha", category: "Photobooth 2 Ô 📸" },
 };
 
 const IMG_HOST_FIELDS = ["imageUrl", "image_url", "inputUrl", "input_url", "url", "downloadUrl", "download_url"];
@@ -362,7 +390,8 @@ async function handleUploadFrame(request, env, url, corsHeaders) {
   const file = form.get("file");
   const uid = String(form.get("uid") || "").trim().toLowerCase();
   const name = String(form.get("name") || "").trim();
-  const layout = String(form.get("layout") || "grid2x2") === "frame1x1" ? "frame1x1" : "grid2x2";
+  const rawLayout = String(form.get("layout") || "grid2x2");
+  const layout = ["frame1x1", "grid1x2", "grid2x2", "grid2x3"].includes(rawLayout) ? rawLayout : "grid2x2";
   const bg = /^#[0-9a-fA-F]{6}$/.test(String(form.get("bg") || "")) ? String(form.get("bg")) : "#ffffff";
   const gap = Math.max(0, Math.min(120, parseInt(form.get("gap") || "24", 10) || 24));
   const inset = Math.max(0, Math.min(200, parseInt(form.get("inset") || "0", 10) || 0));
@@ -389,11 +418,11 @@ async function handleUploadFrame(request, env, url, corsHeaders) {
   const item = {
     layout: layout,
     bg: bg,
-    gap: layout === "grid2x2" ? gap : undefined,
+    gap: layout !== "frame1x1" ? gap : undefined,
     inset: layout === "frame1x1" ? inset : undefined,
     frame: frameUrl,
     name: name,
-    category: layout === "grid2x2" ? "Photobooth 📸" : "Khung Viền 🖼️",
+    category: layout === "grid2x3" ? "Photobooth 6 Ô 📸" : layout === "grid1x2" ? "Photobooth 2 Ô 📸" : layout === "grid2x2" ? "Photobooth 📸" : "Khung Viền 🖼️",
     custom: true,
     createdAt: Date.now()
   };
@@ -460,8 +489,8 @@ function buildDefaultFilterList(allMap) {
         url: cfg.frame,
         iconUrl: cfg.frame,
         remoteImage: cfg.frame,
-        sfSymbol: cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
-        symbol: cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
+        sfSymbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
+        symbol: cfg.layout === "grid2x3" ? "rectangle.grid.2x2" : cfg.layout === "grid1x2" ? "rectangle.split.2x1" : cfg.layout === "grid2x2" ? "square.grid.2x2" : "photo.artframe",
         emoji: ""
       },
       outputUrl: null,
@@ -552,6 +581,12 @@ function photoboothConfig(filterId, allMap) {
   if (/(pb_single|_single_|_single$|single_|^khung_|^frame_ba_khi|hom_nay_an_gi)/.test(id)) {
     return { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: null };
   }
+  if (/(6cut|2x3)/.test(id)) {
+    return { layout: "grid2x3", bg: "#ffffff", gap: 18, frame: null };
+  }
+  if (/(2cut|1x2)/.test(id)) {
+    return { layout: "grid1x2", bg: "#ffffff", gap: 40, frame: null };
+  }
   if (/(4cut|2x2|photobooth|^pb_)/.test(id)) {
     return { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: null };
   }
@@ -627,8 +662,9 @@ async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filt
     return json({ error: "storage_unavailable" }, corsHeaders, 502);
   }
 
+  const maxShots = cfg.layout === "grid2x3" ? 6 : cfg.layout === "grid2x2" ? 4 : cfg.layout === "grid1x2" ? 2 : 1;
   let cells = [imageUrl];
-  if (cfg.layout === "grid2x2") {
+  if (maxShots > 1) {
     const skh = await sessionKeyFromAuth(auth);
     if (skh) {
       const safeFilter = String(filterId || "photobooth_4cut").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 48);
@@ -638,14 +674,14 @@ async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filt
       if (prev) {
         try {
           const o = JSON.parse(prev);
-          if (o && Array.isArray(o.cells) && (Date.now() - o.ts) < PB_SESSION_TTL_MS && o.cells.length < 4) {
+          if (o && Array.isArray(o.cells) && (Date.now() - o.ts) < PB_SESSION_TTL_MS && o.cells.length < maxShots) {
             acc = o.cells;
           }
         } catch (_) {}
       }
       acc.push(imageUrl);
-      cells = acc.slice(0, 4);
-      if (cells.length >= 4) {
+      cells = acc.slice(0, maxShots);
+      if (cells.length >= maxShots) {
         try { await env.CAPTURE.delete(skey); } catch (_) {}
       } else {
         try { await env.CAPTURE.put(skey, JSON.stringify({ cells: cells, ts: Date.now() }), { expirationTtl: 300 }); } catch (_) {}
