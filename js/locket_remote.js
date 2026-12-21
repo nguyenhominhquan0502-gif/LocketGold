@@ -21,16 +21,16 @@ const popupConfig = {
   "tag": "LOCKET GOLD",
   "tag_gradient": true,
   "tag_style": "gold_gradient",
-  "title": "Đã mở Locket Gold 💛",
+  "title": "Mở khoá Locket Gold\n💛 thành công",
   "feature_set": [
     {
-      "title": "Nhớ follow FB: Nguyễn Hồ Minh Quân nhé!",
-      "body": "Chúc bạn dùng Locket vui vẻ và lưu giữ nhiều kỉ niệm đẹp.",
+      "title": "Nhớ follow FB:\nNguyễn Hồ Minh Quân nhé!",
+      "body": "Chúc bạn dùng Locket vui vẻ\nvà lưu giữ nhiều kỉ niệm đẹp.",
       "imageURL": "https://cdn.upanhlaylink.com/i/e2C7eRiD.jpg"
     }
   ],
   "primary_button_title": "Xong",
-  "campaign": "locket_gold_welcome_v4",
+  "campaign": "locket_gold_welcome_v5",
   "start_at": "2020-01-01T00:00:00",
   "end_at": "3000-12-31T23:59:59",
   "use_local_time_zone": true
