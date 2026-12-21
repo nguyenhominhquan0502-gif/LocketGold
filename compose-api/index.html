@@ -293,16 +293,14 @@
             </div>
             <div class="frame-actions">
               <button class="btn btn-sm btn-ghost copy-btn" style="flex:1">Copy URL</button>
-              ${item.custom ? `<button class="btn btn-sm btn-danger del-btn">Xóa</button>` : ""}
+              <button class="btn btn-sm btn-danger del-btn">Xóa</button>
             </div>
           `;
           el.querySelector(".copy-btn").addEventListener("click", () => {
             navigator.clipboard.writeText(item.frame);
             setStatus("Đã copy link: " + item.frame, true);
           });
-          if (item.custom) {
-            el.querySelector(".del-btn").addEventListener("click", () => deleteFrame(item.uid));
-          }
+          el.querySelector(".del-btn").addEventListener("click", () => deleteFrame(item.uid));
           framesGrid.appendChild(el);
         }
       } catch (e) {

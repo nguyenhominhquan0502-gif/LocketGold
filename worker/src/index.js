@@ -21,6 +21,7 @@
 const FRAME_BASE = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/assets/frames/";
 const GITHUB_FRAME_BASE = "https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/assets/frames/";
 const CUSTOM_FRAMES_KV_KEY = "custom_frames";
+const HIDDEN_FRAMES_KV_KEY = "hidden_frames";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
@@ -179,9 +180,25 @@ async function getCustomFramesMap(env) {
   }
 }
 
+async function getHiddenFramesSet(env) {
+  if (!env.CAPTURE) return new Set();
+  try {
+    const raw = await env.CAPTURE.get(HIDDEN_FRAMES_KV_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr) : new Set();
+  } catch (_) {
+    return new Set();
+  }
+}
+
 async function getMergedFramesMap(env) {
-  const custom = await getCustomFramesMap(env);
-  return Object.assign({}, PHOTOBOOTH, custom);
+  const [custom, hidden] = await Promise.all([getCustomFramesMap(env), getHiddenFramesSet(env)]);
+  const merged = {};
+  for (const k of Object.keys(PHOTOBOOTH)) {
+    if (!hidden.has(k)) merged[k] = PHOTOBOOTH[k];
+  }
+  return Object.assign(merged, custom);
 }
 
 function isAdminAuthorized(request, env) {
@@ -226,7 +243,7 @@ async function serveFrameAsset(env, path, corsHeaders) {
 }
 
 async function handleListFrames(env, corsHeaders) {
-  const custom = await getCustomFramesMap(env);
+  const [custom, hidden] = await Promise.all([getCustomFramesMap(env), getHiddenFramesSet(env)]);
   const frames = [];
   for (const uid of Object.keys(custom)) {
     const c = custom[uid];
@@ -244,7 +261,7 @@ async function handleListFrames(env, corsHeaders) {
   }
   for (const uid of Object.keys(PHOTOBOOTH)) {
     const c = PHOTOBOOTH[uid];
-    if (c.alias || !c.frame || custom[uid]) continue;
+    if (c.alias || !c.frame || custom[uid] || hidden.has(uid)) continue;
     frames.push({
       uid: uid,
       name: c.name || uid,
@@ -314,6 +331,12 @@ async function handleUploadFrame(request, env, url, corsHeaders) {
   custom[uid] = item;
   await env.CAPTURE.put(CUSTOM_FRAMES_KV_KEY, JSON.stringify(custom));
 
+  const hidden = await getHiddenFramesSet(env);
+  if (hidden.has(uid)) {
+    hidden.delete(uid);
+    await env.CAPTURE.put(HIDDEN_FRAMES_KV_KEY, JSON.stringify(Array.from(hidden)));
+  }
+
   return json({ ok: true, frame: Object.assign({ uid: uid }, item) }, corsHeaders);
 }
 
@@ -327,14 +350,19 @@ async function handleDeleteFrame(request, env, uid, corsHeaders) {
   if (!/^[a-z0-9_]{2,48}$/.test(uid)) {
     return json({ error: "invalid_uid" }, corsHeaders, 400);
   }
-  const custom = await getCustomFramesMap(env);
-  if (!custom[uid]) {
-    return json({ error: "not_found" }, corsHeaders, 404);
+  const [custom, hidden] = await Promise.all([getCustomFramesMap(env), getHiddenFramesSet(env)]);
+  if (custom[uid]) {
+    delete custom[uid];
+    await env.CAPTURE.put(CUSTOM_FRAMES_KV_KEY, JSON.stringify(custom));
+    await env.CAPTURE.delete("frame:" + uid + ".png");
+    return json({ ok: true, deleted: uid, type: "custom" }, corsHeaders);
   }
-  delete custom[uid];
-  await env.CAPTURE.put(CUSTOM_FRAMES_KV_KEY, JSON.stringify(custom));
-  await env.CAPTURE.delete("frame:" + uid + ".png");
-  return json({ ok: true, deleted: uid }, corsHeaders);
+  if (PHOTOBOOTH[uid] && !PHOTOBOOTH[uid].alias && !hidden.has(uid)) {
+    hidden.add(uid);
+    await env.CAPTURE.put(HIDDEN_FRAMES_KV_KEY, JSON.stringify(Array.from(hidden)));
+    return json({ ok: true, deleted: uid, type: "builtin" }, corsHeaders);
+  }
+  return json({ error: "not_found" }, corsHeaders, 404);
 }
 
 function buildDefaultFilterList(allMap) {
