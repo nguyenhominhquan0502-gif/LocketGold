@@ -4255,7 +4255,7 @@ const notActivatedPopupConfig = {
   "use_local_time_zone": true
 };
 
-function applyRemoteAndFinish(allowed) {
+function applyRemoteAndFinish(allowed, liveFilters) {
   try {
     if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
       $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
@@ -4263,6 +4263,25 @@ function applyRemoteAndFinish(allowed) {
   } catch (_) {}
 
   if (allowed) {
+    if (Array.isArray(liveFilters)) {
+      try {
+        if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+          $persistentStore.write(JSON.stringify(liveFilters), "lkg_cached_filters");
+        }
+      } catch (_) {}
+      __cfc.sheet_filters = liveFilters;
+      __cfc.picker_filters = liveFilters;
+      __cfc.sheetFilters = liveFilters;
+      __cfc.pickerFilters = liveFilters;
+      __cfc.remoteFilters = liveFilters;
+      __cfc.remote_filters = liveFilters;
+      __cfc.filters = liveFilters;
+      remoteEntries["camera_filter_config"] = JSON.stringify(__cfc);
+      remoteEntries["cameraFilterConfig"] = remoteEntries["camera_filter_config"];
+      remoteEntries["celebrity_filter_config"] = JSON.stringify({ celebrityUid: "locket_admin_custom", cameraFilterConfig: __cfc });
+      remoteEntries["camera_filter_max_count"] = String(Math.max(150, liveFilters.length));
+      remoteEntries["max_camera_filters"] = String(Math.max(150, liveFilters.length));
+    }
     let __popupShown = false;
     try {
       if (typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.write) {
@@ -4304,19 +4323,27 @@ try {
 } catch (_) {}
 
 if (typeof $httpClient !== "undefined" && $httpClient.get) {
-  const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser);
+  const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser) + "&include_frames=1";
   $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
     if (err || !data) {
       let cached = false;
-      try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
-      return applyRemoteAndFinish(cached);
+      let cachedFilters = null;
+      try {
+        if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
+          cached = $persistentStore.read("lkg_gold_allowed") === "1";
+          const cfRaw = $persistentStore.read("lkg_cached_filters");
+          if (cfRaw) cachedFilters = JSON.parse(cfRaw);
+        }
+      } catch (_) {}
+      return applyRemoteAndFinish(cached, cachedFilters);
     }
     try {
-      return applyRemoteAndFinish(!!JSON.parse(data).allowed);
+      const parsed = JSON.parse(data);
+      return applyRemoteAndFinish(!!parsed.allowed, Array.isArray(parsed.filters) ? parsed.filters : null);
     } catch (_) {
-      return applyRemoteAndFinish(false);
+      return applyRemoteAndFinish(false, null);
     }
   });
 } else {
-  applyRemoteAndFinish(false);
+  applyRemoteAndFinish(false, null);
 }

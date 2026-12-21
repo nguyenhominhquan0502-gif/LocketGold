@@ -413,7 +413,12 @@ async function handleCheckAccess(request, url, env, corsHeaders, ctx) {
   const uid = String(url.searchParams.get("uid") || "").trim();
   const username = String(url.searchParams.get("username") || "").trim().toLowerCase();
   const allowed = await isUserApproved(env, uid, username);
-  return json({ allowed: allowed, uid: uid, username: username }, corsHeaders);
+  const payload = { allowed: allowed, uid: uid, username: username };
+  if (allowed && url.searchParams.get("include_frames") === "1") {
+    const allMap = await getMergedFramesMap(env);
+    payload.filters = buildDefaultFilterList(allMap);
+  }
+  return json(payload, corsHeaders);
 }
 
 async function handleListUsers(request, env, corsHeaders) {
