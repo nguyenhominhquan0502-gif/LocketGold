@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,7 +17,11 @@
       --danger: #ef4444;
       --ok: #10b981;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -24,7 +29,13 @@
       color: var(--text);
       line-height: 1.5;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
     header {
       display: flex;
       flex-wrap: wrap;
@@ -33,7 +44,15 @@
       gap: 12px;
       margin-bottom: 24px;
     }
-    h1 { font-size: 1.4rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .badge {
       font-size: 0.75rem;
       background: rgba(245, 158, 11, 0.15);
@@ -42,17 +61,41 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
-    .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
     }
-    .card h2 { font-size: 1.05rem; margin: 0 0 14px; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; }
-    input, select {
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin: 0 0 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 10px 0 4px;
+    }
+
+    input,
+    select {
       width: 100%;
       background: #0d1322;
       color: var(--text);
@@ -61,9 +104,25 @@
       padding: 9px 11px;
       font-size: 0.92rem;
     }
-    input[type="color"] { padding: 3px; height: 38px; cursor: pointer; }
-    input:focus, select:focus { outline: none; border-color: var(--accent); }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    input[type="color"] {
+      padding: 3px;
+      height: 38px;
+      cursor: pointer;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     .btn {
       display: inline-flex;
       align-items: center;
@@ -77,14 +136,47 @@
       cursor: pointer;
       transition: 0.15s;
     }
-    .btn-primary { width: 100%; margin-top: 14px; background: var(--accent); color: #111827; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 6px; }
-    .btn-ghost { background: #1c253b; color: var(--text); }
-    .btn-ghost:hover { background: #26324f; }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
-    .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--accent);
+      color: #111827;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-ghost {
+      background: #1c253b;
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      background: #26324f;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
     .preview-box {
       margin-top: 10px;
       border: 1px dashed var(--border);
@@ -96,16 +188,41 @@
       overflow: hidden;
       background: repeating-conic-gradient(#111827 0% 25%, #182136 0% 50%) 50% / 16px 16px;
     }
-    .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .status { margin-top: 10px; font-size: 0.85rem; min-height: 20px; }
-    .status.ok { color: var(--ok); }
-    .status.err { color: #f87171; }
-    .frames-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      min-height: 20px;
+    }
+
+    .status.ok {
+      color: var(--ok);
+    }
+
+    .status.err {
+      color: #f87171;
+    }
+
+    .frames-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
     .frames-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
       gap: 12px;
     }
+
     .frame-item {
       background: #0d1322;
       border: 1px solid var(--border);
@@ -115,6 +232,7 @@
       flex-direction: column;
       gap: 6px;
     }
+
     .frame-thumb {
       aspect-ratio: 1 / 1;
       border-radius: 8px;
@@ -124,10 +242,35 @@
       justify-content: center;
       background: repeating-conic-gradient(#111827 0% 25%, #182136 0% 50%) 50% / 14px 14px;
     }
-    .frame-thumb img { width: 100%; height: 100%; object-fit: contain; }
-    .frame-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .frame-meta { font-size: 0.74rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
-    .frame-actions { display: flex; gap: 6px; margin-top: 2px; }
+
+    .frame-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .frame-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .frame-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .frame-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
     .pill {
       font-size: 0.68rem;
       padding: 1px 6px;
@@ -135,9 +278,14 @@
       background: #1f2937;
       color: #cbd5e1;
     }
-    .pill.custom { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+
+    .pill.custom {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+    }
   </style>
 </head>
+
 <body>
   <div class="wrap">
     <header>
@@ -220,13 +368,26 @@
             <h2 style="margin:0">Thành viên có Gold (<span id="userCount">0</span>)</h2>
             <button class="btn btn-sm btn-ghost" id="refreshUsersBtn">Tải lại</button>
           </div>
-          <div id="usersList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px"></div>
+          <div id="usersList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+          </div>
         </div>
 
         <div class="card">
           <div class="frames-header">
             <h2 style="margin:0">Danh sách khung (<span id="frameCount">0</span>)</h2>
             <button class="btn btn-sm btn-ghost" id="refreshBtn">Tải lại</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+            <input id="frameSearch" placeholder="Tìm khung theo tên hoặc mã ID..." />
+            <div id="frameFilters" style="display:flex;flex-wrap:wrap;gap:6px">
+              <button class="btn btn-sm btn-primary filter-pill" data-filter="all" style="width:auto;margin-top:0">Tất cả</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="frame1x1" style="width:auto;margin-top:0">1 ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid1x2" style="width:auto;margin-top:0">2 ảnh dọc</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x1" style="width:auto;margin-top:0">2 ảnh ngang</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x2" style="width:auto;margin-top:0">4 ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x3" style="width:auto;margin-top:0">6 ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="custom" style="width:auto;margin-top:0">Custom</button>
+            </div>
           </div>
           <div class="frames-grid" id="framesGrid"></div>
         </div>
@@ -302,36 +463,76 @@
       }
     }
 
+    let allFrames = [];
+    let activeFrameFilter = "all";
+    const frameSearchEl = document.getElementById("frameSearch");
+    const frameFiltersEl = document.getElementById("frameFilters");
+
+    function renderFrames() {
+      const q = (frameSearchEl ? frameSearchEl.value : "").trim().toLowerCase();
+      const filtered = allFrames.filter((item) => {
+        if (activeFrameFilter === "custom" && !item.custom) return false;
+        if (activeFrameFilter !== "all" && activeFrameFilter !== "custom" && item.layout !== activeFrameFilter) return false;
+        if (q) {
+          const hay = (String(item.name || "") + " " + String(item.uid || "")).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      frameCount.textContent = (activeFrameFilter === "all" && !q)
+        ? String(allFrames.length)
+        : `${filtered.length}/${allFrames.length}`;
+      framesGrid.innerHTML = "";
+      if (filtered.length === 0) {
+        framesGrid.innerHTML = `<div style="color:var(--muted);font-size:0.85rem">Không có khung phù hợp.</div>`;
+        return;
+      }
+      for (const item of filtered) {
+        const el = document.createElement("div");
+        el.className = "frame-item";
+        el.innerHTML = `
+          <div class="frame-thumb"><img src="${item.frame}" loading="lazy" alt="${item.name}" /></div>
+          <div class="frame-name" title="${item.name}">${item.name}</div>
+          <div class="frame-meta">
+            <span>${item.layout}</span>
+            <span class="pill ${item.custom ? "custom" : ""}">${item.custom ? "Custom" : "Mặc định"}</span>
+          </div>
+          <div class="frame-actions">
+            <button class="btn btn-sm btn-ghost copy-btn" style="flex:1">Copy URL</button>
+            <button class="btn btn-sm btn-danger del-btn">Xóa</button>
+          </div>
+        `;
+        el.querySelector(".copy-btn").addEventListener("click", () => {
+          navigator.clipboard.writeText(item.frame);
+          setStatus("Đã copy link: " + item.frame, true);
+        });
+        el.querySelector(".del-btn").addEventListener("click", () => deleteFrame(item.uid));
+        framesGrid.appendChild(el);
+      }
+    }
+
+    if (frameSearchEl) {
+      frameSearchEl.addEventListener("input", renderFrames);
+    }
+    if (frameFiltersEl) {
+      frameFiltersEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        activeFrameFilter = btn.dataset.filter || "all";
+        for (const p of frameFiltersEl.querySelectorAll(".filter-pill")) {
+          p.className = "btn btn-sm filter-pill " + (p === btn ? "btn-primary" : "btn-ghost");
+        }
+        renderFrames();
+      });
+    }
+
     async function loadFrames() {
       framesGrid.innerHTML = `<div style="color:var(--muted);font-size:0.85rem">Đang tải...</div>`;
       try {
         const r = await fetch(base() + "/api/frames");
         const data = await r.json();
-        const items = data.frames || [];
-        frameCount.textContent = items.length;
-        framesGrid.innerHTML = "";
-        for (const item of items) {
-          const el = document.createElement("div");
-          el.className = "frame-item";
-          el.innerHTML = `
-            <div class="frame-thumb"><img src="${item.frame}" loading="lazy" alt="${item.name}" /></div>
-            <div class="frame-name" title="${item.name}">${item.name}</div>
-            <div class="frame-meta">
-              <span>${item.layout}</span>
-              <span class="pill ${item.custom ? "custom" : ""}">${item.custom ? "Custom" : "Mặc định"}</span>
-            </div>
-            <div class="frame-actions">
-              <button class="btn btn-sm btn-ghost copy-btn" style="flex:1">Copy URL</button>
-              <button class="btn btn-sm btn-danger del-btn">Xóa</button>
-            </div>
-          `;
-          el.querySelector(".copy-btn").addEventListener("click", () => {
-            navigator.clipboard.writeText(item.frame);
-            setStatus("Đã copy link: " + item.frame, true);
-          });
-          el.querySelector(".del-btn").addEventListener("click", () => deleteFrame(item.uid));
-          framesGrid.appendChild(el);
-        }
+        allFrames = data.frames || [];
+        renderFrames();
       } catch (e) {
         framesGrid.innerHTML = `<div style="color:#f87171;font-size:0.85rem">Lỗi tải danh sách: ${e.message}</div>`;
       }
@@ -557,4 +758,5 @@
     loadAll();
   </script>
 </body>
+
 </html>
