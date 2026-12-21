@@ -258,13 +258,18 @@ try {
   }
 } catch (_) {}
 
-if (typeof $httpClient !== 'undefined' && $httpClient.get) {
+function checkAccessAndRun() {
+  if (typeof $httpClient === 'undefined' || !$httpClient.get) {
+    return $done({});
+  }
   const q = ACCESS_CHECK_URL + '?uid=' + encodeURIComponent(ident.uid) + '&username=' + encodeURIComponent(ident.username);
   const reqHeaders = {};
   try {
     const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
     const auth = h.Authorization || h.authorization || '';
+    const appCheck = h['X-Firebase-AppCheck'] || h['x-firebase-appcheck'] || '';
     if (auth) reqHeaders['X-Locket-Token'] = auth;
+    if (appCheck) reqHeaders['X-Locket-AppCheck'] = appCheck;
   } catch (_) {}
   $httpClient.get({ url: q, headers: reqHeaders, timeout: 5 }, function (err, resp, data) {
     let allowed = false;
@@ -281,6 +286,35 @@ if (typeof $httpClient !== 'undefined' && $httpClient.get) {
     if (allowed) runProfileLogic();
     else $done({});
   });
+}
+
+if (!ident.username && ident.uid && typeof $httpClient !== 'undefined' && $httpClient.post) {
+  let lHeaders = { 'Content-Type': 'application/json' };
+  try {
+    const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
+    const auth = h.Authorization || h.authorization || '';
+    const appCheck = h['X-Firebase-AppCheck'] || h['x-firebase-appcheck'] || '';
+    if (auth) lHeaders['Authorization'] = auth;
+    if (appCheck) lHeaders['X-Firebase-AppCheck'] = appCheck;
+    lHeaders['X-Ios-Bundle-Identifier'] = 'com.locket.Locket';
+  } catch (_) {}
+  $httpClient.post({
+    url: 'https://api.locketcamera.com/fetchUserV2',
+    headers: lHeaders,
+    body: JSON.stringify({ data: { user_uid: ident.uid } }),
+    timeout: 4
+  }, function (err, resp, body) {
+    if (!err && body) {
+      try {
+        const parsed = JSON.parse(body);
+        extractIdentity(parsed, ident, ident.uid);
+        if (ident.username && typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+          $persistentStore.write(ident.username, 'lkg_username');
+        }
+      } catch (_) {}
+    }
+    checkAccessAndRun();
+  });
 } else {
-  $done({});
+  checkAccessAndRun();
 }

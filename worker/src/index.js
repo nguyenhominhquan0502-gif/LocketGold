@@ -24,6 +24,7 @@ const CUSTOM_FRAMES_KV_KEY = "custom_frames";
 const HIDDEN_FRAMES_KV_KEY = "hidden_frames";
 const APPROVED_USERS_KV_KEY = "approved_users";
 const LOCKET_TOKEN_KV_KEY = "locket_lookup_token";
+const LOCKET_APPCHECK_KV_KEY = "locket_appcheck_token";
 const LOCKET_REFRESH_KV_KEY = "locket_refresh_token";
 const LOCKET_FIREBASE_KEY = "AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -31,53 +32,53 @@ const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
 const PHOTOBOOTH = {
   // === PHOTOBOOTH 4 Ô (grid2x2) ===
-  pb_cortis_4cut:            { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_4cut.png", name: "Photobooth Cortis", category: "Photobooth 📸" },
-  pb_shinchan_4cut:          { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_shinchan_4cut.png", name: "Photobooth Shin-chan 4-Cut", category: "Photobooth 📸" },
-  pb_supperman_4cut:         { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_supperman_4cut.png", name: "Photobooth Superman 4-Cut", category: "Photobooth 📸" },
-  pb_meo_dang_yeu_4cut:      { layout: "grid2x2", bg: "#ffe4ef", gap: 24, frame: FRAME_BASE + "pb_meo_dang_yeu_4cut.png", name: "Photobooth Mèo Đáng Yêu", category: "Photobooth 📸" },
-  pb_cortis_v1:              { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_v1.png", name: "Photobooth Cortis V1", category: "Photobooth 📸" },
-  pb_cortis_v2:              { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_v2.png", name: "Photobooth Cortis V2", category: "Photobooth 📸" },
-  pb_denim_ripped_2x2:       { layout: "grid2x2", bg: "#e0f2fe", gap: 24, frame: FRAME_BASE + "pb_denim_ripped_2x2.png", name: "Photobooth Denim Ripped 2x2", category: "Photobooth 📸" },
-  pb_ech_xanh:               { layout: "grid2x2", bg: "#dcfce7", gap: 24, frame: FRAME_BASE + "pb_ech_xanh.png", name: "Photobooth Ếch Xanh", category: "Photobooth 📸" },
-  pb_galaxy:                 { layout: "grid2x2", bg: "#1e1b4b", gap: 24, frame: FRAME_BASE + "pb_galaxy.png", name: "Photobooth Galaxy Y2K", category: "Photobooth 📸" },
-  pb_holo_4cut:              { layout: "grid2x2", bg: "#ede9fe", gap: 24, frame: FRAME_BASE + "pb_holo_4cut.png", name: "Photobooth Hologram 4-Cut", category: "Photobooth 📸" },
+  pb_cortis_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_4cut.png", name: "Photobooth Cortis", category: "Photobooth 📸" },
+  pb_shinchan_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_shinchan_4cut.png", name: "Photobooth Shin-chan 4-Cut", category: "Photobooth 📸" },
+  pb_supperman_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_supperman_4cut.png", name: "Photobooth Superman 4-Cut", category: "Photobooth 📸" },
+  pb_meo_dang_yeu_4cut: { layout: "grid2x2", bg: "#ffe4ef", gap: 24, frame: FRAME_BASE + "pb_meo_dang_yeu_4cut.png", name: "Photobooth Mèo Đáng Yêu", category: "Photobooth 📸" },
+  pb_cortis_v1: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_v1.png", name: "Photobooth Cortis V1", category: "Photobooth 📸" },
+  pb_cortis_v2: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_cortis_v2.png", name: "Photobooth Cortis V2", category: "Photobooth 📸" },
+  pb_denim_ripped_2x2: { layout: "grid2x2", bg: "#e0f2fe", gap: 24, frame: FRAME_BASE + "pb_denim_ripped_2x2.png", name: "Photobooth Denim Ripped 2x2", category: "Photobooth 📸" },
+  pb_ech_xanh: { layout: "grid2x2", bg: "#dcfce7", gap: 24, frame: FRAME_BASE + "pb_ech_xanh.png", name: "Photobooth Ếch Xanh", category: "Photobooth 📸" },
+  pb_galaxy: { layout: "grid2x2", bg: "#1e1b4b", gap: 24, frame: FRAME_BASE + "pb_galaxy.png", name: "Photobooth Galaxy Y2K", category: "Photobooth 📸" },
+  pb_holo_4cut: { layout: "grid2x2", bg: "#ede9fe", gap: 24, frame: FRAME_BASE + "pb_holo_4cut.png", name: "Photobooth Hologram 4-Cut", category: "Photobooth 📸" },
   pb_photobooth_hello_kitty: { layout: "grid2x2", bg: "#fce7f3", gap: 24, frame: FRAME_BASE + "pb_photobooth_hello_kitty.png", name: "Photobooth Hello Kitty Cute", category: "Photobooth 📸" },
-  pb_ripped_paper_4cut:      { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_ripped_paper_4cut.png", name: "Photobooth Giấy Xé Ripped", category: "Photobooth 📸" },
-  pb_scrapbook_ripped_4cut:  { layout: "grid2x2", bg: "#fef3c7", gap: 24, frame: FRAME_BASE + "pb_scrapbook_ripped_4cut.png", name: "Photobooth Scrapbook Vintage", category: "Photobooth 📸" },
-  pb_strawberry:             { layout: "grid2x2", bg: "#ffe4e6", gap: 24, frame: FRAME_BASE + "pb_strawberry.png", name: "Photobooth Dâu Tây Strawberry", category: "Photobooth 📸" },
-  pb_trung_bac_thao:         { layout: "grid2x2", bg: "#fef9c3", gap: 24, frame: FRAME_BASE + "pb_trung_bac_thao.png", name: "Photobooth Trứng Bắc Thảo", category: "Photobooth 📸" },
-  pb_vien_hello_kitty:       { layout: "grid2x2", bg: "#fce7f3", gap: 24, frame: FRAME_BASE + "pb_vien_hello_kitty.png", name: "Photobooth Viền Hello Kitty", category: "Photobooth 📸" },
-  pb_vintage:                { layout: "grid2x2", bg: "#f5f5f4", gap: 24, frame: FRAME_BASE + "pb_vintage.png", name: "Photobooth Vintage Classic", category: "Photobooth 📸" },
-  photobooth_4cut:           { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "photobooth_4cut.png", name: "Photobooth 4-Cut Classic", category: "Photobooth 📸" },
-  photobooth_cute:           { layout: "grid2x2", bg: "#ffe4ef", gap: 24, frame: FRAME_BASE + "photobooth_cute.png", name: "Photobooth Pastel Cute", category: "Photobooth 📸" },
+  pb_ripped_paper_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "pb_ripped_paper_4cut.png", name: "Photobooth Giấy Xé Ripped", category: "Photobooth 📸" },
+  pb_scrapbook_ripped_4cut: { layout: "grid2x2", bg: "#fef3c7", gap: 24, frame: FRAME_BASE + "pb_scrapbook_ripped_4cut.png", name: "Photobooth Scrapbook Vintage", category: "Photobooth 📸" },
+  pb_strawberry: { layout: "grid2x2", bg: "#ffe4e6", gap: 24, frame: FRAME_BASE + "pb_strawberry.png", name: "Photobooth Dâu Tây Strawberry", category: "Photobooth 📸" },
+  pb_trung_bac_thao: { layout: "grid2x2", bg: "#fef9c3", gap: 24, frame: FRAME_BASE + "pb_trung_bac_thao.png", name: "Photobooth Trứng Bắc Thảo", category: "Photobooth 📸" },
+  pb_vien_hello_kitty: { layout: "grid2x2", bg: "#fce7f3", gap: 24, frame: FRAME_BASE + "pb_vien_hello_kitty.png", name: "Photobooth Viền Hello Kitty", category: "Photobooth 📸" },
+  pb_vintage: { layout: "grid2x2", bg: "#f5f5f4", gap: 24, frame: FRAME_BASE + "pb_vintage.png", name: "Photobooth Vintage Classic", category: "Photobooth 📸" },
+  photobooth_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "photobooth_4cut.png", name: "Photobooth 4-Cut Classic", category: "Photobooth 📸" },
+  photobooth_cute: { layout: "grid2x2", bg: "#ffe4ef", gap: 24, frame: FRAME_BASE + "photobooth_cute.png", name: "Photobooth Pastel Cute", category: "Photobooth 📸" },
 
   // Alias tương thích ID cũ
-  frame_berry_days:          { layout: "grid2x2", bg: "#ffe4e6", gap: 24, frame: FRAME_BASE + "pb_strawberry.png", name: "Photobooth Berry Days", category: "Photobooth 📸", alias: true },
-  frame_happy_snap:          { layout: "grid2x2", bg: "#f5f5f4", gap: 24, frame: FRAME_BASE + "pb_vintage.png", name: "Photobooth Happy Snap", category: "Photobooth 📸", alias: true },
-  frame_sky_diary:           { layout: "grid2x2", bg: "#1e1b4b", gap: 24, frame: FRAME_BASE + "pb_galaxy.png", name: "Photobooth Sky Diary", category: "Photobooth 📸", alias: true },
-  frame_classic_pb:          { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "photoboot.png", name: "Photobooth Cổ Điển", category: "Photobooth 📸", alias: true },
-  pb_grid_4cut:              { layout: "grid2x2", bg: "#ffffff", gap: 28, frame: null, name: "Photobooth 4 Ô Trắng", category: "Photobooth 📸", alias: true },
-  pb_grid_pastel:            { layout: "grid2x2", bg: "#ffe4ef", gap: 32, frame: null, name: "Photobooth 4 Ô Pastel", category: "Photobooth 📸", alias: true },
-  pb_grid_black:             { layout: "grid2x2", bg: "#111111", gap: 24, frame: null, name: "Photobooth 4 Ô Đen", category: "Photobooth 📸", alias: true },
+  frame_berry_days: { layout: "grid2x2", bg: "#ffe4e6", gap: 24, frame: FRAME_BASE + "pb_strawberry.png", name: "Photobooth Berry Days", category: "Photobooth 📸", alias: true },
+  frame_happy_snap: { layout: "grid2x2", bg: "#f5f5f4", gap: 24, frame: FRAME_BASE + "pb_vintage.png", name: "Photobooth Happy Snap", category: "Photobooth 📸", alias: true },
+  frame_sky_diary: { layout: "grid2x2", bg: "#1e1b4b", gap: 24, frame: FRAME_BASE + "pb_galaxy.png", name: "Photobooth Sky Diary", category: "Photobooth 📸", alias: true },
+  frame_classic_pb: { layout: "grid2x2", bg: "#ffffff", gap: 24, frame: FRAME_BASE + "photoboot.png", name: "Photobooth Cổ Điển", category: "Photobooth 📸", alias: true },
+  pb_grid_4cut: { layout: "grid2x2", bg: "#ffffff", gap: 28, frame: null, name: "Photobooth 4 Ô Trắng", category: "Photobooth 📸", alias: true },
+  pb_grid_pastel: { layout: "grid2x2", bg: "#ffe4ef", gap: 32, frame: null, name: "Photobooth 4 Ô Pastel", category: "Photobooth 📸", alias: true },
+  pb_grid_black: { layout: "grid2x2", bg: "#111111", gap: 24, frame: null, name: "Photobooth 4 Ô Đen", category: "Photobooth 📸", alias: true },
 
   // === KHUNG VIỀN ĐƠN (frame1x1) ===
-  pb_single_denim_ripped:             { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "pb_single_denim_ripped.png", name: "Photobooth Denim 1 Ô", category: "Khung Viền 🖼️" },
-  pb_single_film_nostalgia:           { layout: "frame1x1", bg: "#111111", inset: 0, frame: FRAME_BASE + "pb_single_film_nostalgia.png", name: "Photobooth Film Nostalgia", category: "Khung Viền 🖼️" },
-  pb_single_y2k_silver_holo:          { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "pb_single_y2k_silver_holo.png", name: "Photobooth Y2K Silver Holo", category: "Khung Viền 🖼️" },
-  frame_ba_khi:                       { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "frame_ba_khi.png", name: "Khung Bá Khí", category: "Khung Viền 🖼️" },
-  hom_nay_an_gi:                      { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "hom_nay_an_gi.png", name: "Hôm Nay Ăn Gì?", category: "Khung Viền 🖼️" },
-  khung_anh_o_kitty_v_sao:            { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_anh_o_kitty_v_sao.png", name: "Khung Ô Kitty & Ngôi Sao", category: "Khung Viền 🖼️" },
-  khung_doraemon_shinchan_kitty:      { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_doraemon_shinchan_kitty.png", name: "Khung Doraemon & Shinchan", category: "Khung Viền 🖼️" },
-  khung_hello_kitty_h_ng_pastel:      { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_hello_kitty_h_ng_pastel.png", name: "Khung Hello Kitty Hồng Pastel", category: "Khung Viền 🖼️" },
+  pb_single_denim_ripped: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "pb_single_denim_ripped.png", name: "Photobooth Denim 1 Ô", category: "Khung Viền 🖼️" },
+  pb_single_film_nostalgia: { layout: "frame1x1", bg: "#111111", inset: 0, frame: FRAME_BASE + "pb_single_film_nostalgia.png", name: "Photobooth Film Nostalgia", category: "Khung Viền 🖼️" },
+  pb_single_y2k_silver_holo: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "pb_single_y2k_silver_holo.png", name: "Photobooth Y2K Silver Holo", category: "Khung Viền 🖼️" },
+  frame_ba_khi: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "frame_ba_khi.png", name: "Khung Bá Khí", category: "Khung Viền 🖼️" },
+  hom_nay_an_gi: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "hom_nay_an_gi.png", name: "Hôm Nay Ăn Gì?", category: "Khung Viền 🖼️" },
+  khung_anh_o_kitty_v_sao: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_anh_o_kitty_v_sao.png", name: "Khung Ô Kitty & Ngôi Sao", category: "Khung Viền 🖼️" },
+  khung_doraemon_shinchan_kitty: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_doraemon_shinchan_kitty.png", name: "Khung Doraemon & Shinchan", category: "Khung Viền 🖼️" },
+  khung_hello_kitty_h_ng_pastel: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_hello_kitty_h_ng_pastel.png", name: "Khung Hello Kitty Hồng Pastel", category: "Khung Viền 🖼️" },
   khung_hello_kitty_pastel_ng_t_ng_o: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_hello_kitty_pastel_ng_t_ng_o.png", name: "Khung Hello Kitty Ngọt Ngào", category: "Khung Viền 🖼️" },
-  khung_kh_ng_gian_xanh_pastel:       { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_kh_ng_gian_xanh_pastel.png", name: "Khung Không Gian Xanh Pastel", category: "Khung Viền 🖼️" },
+  khung_kh_ng_gian_xanh_pastel: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_kh_ng_gian_xanh_pastel.png", name: "Khung Không Gian Xanh Pastel", category: "Khung Viền 🖼️" },
   khung_nh_hoa_pastel_vi_n_xanh_m_nh: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_hoa_pastel_vi_n_xanh_m_nh.png", name: "Khung Nhành Hoa Pastel Viền Xanh", category: "Khung Viền 🖼️" },
-  khung_nh_n_pastel_vi_n_ren:         { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_n_pastel_vi_n_ren.png", name: "Khung Nhẫn Pastel Viền Ren", category: "Khung Viền 🖼️" },
-  khung_nh_pastel_vi_n_s_h_i_c_u:     { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_pastel_vi_n_s_h_i_c_u.png", name: "Khung Pastel Sò Hải Cẩu", category: "Khung Viền 🖼️" },
-  khung_nh_shin_chan_vi_n_m_nh:       { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_shin_chan_vi_n_m_nh.png", name: "Khung Shinchan Viền Mảnh", category: "Khung Viền 🖼️" },
-  khung_nh_vu_ng_m_ng_nh_n_b_c:       { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_vu_ng_m_ng_nh_n_b_c.png", name: "Khung Vương Miện Bạc", category: "Khung Viền 🖼️" },
-  khung_vu_ng_ng_i_sao_h_ng_pastel:   { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_vu_ng_ng_i_sao_h_ng_pastel.png", name: "Khung Vương Miện Sao Hồng", category: "Khung Viền 🖼️" },
-  khung_xanh_v_tay_sao_v_ng:          { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_xanh_v_tay_sao_v_ng.png", name: "Khung Xanh Vẽ Tay Sao Vàng", category: "Khung Viền 🖼️" },
+  khung_nh_n_pastel_vi_n_ren: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_n_pastel_vi_n_ren.png", name: "Khung Nhẫn Pastel Viền Ren", category: "Khung Viền 🖼️" },
+  khung_nh_pastel_vi_n_s_h_i_c_u: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_pastel_vi_n_s_h_i_c_u.png", name: "Khung Pastel Sò Hải Cẩu", category: "Khung Viền 🖼️" },
+  khung_nh_shin_chan_vi_n_m_nh: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_shin_chan_vi_n_m_nh.png", name: "Khung Shinchan Viền Mảnh", category: "Khung Viền 🖼️" },
+  khung_nh_vu_ng_m_ng_nh_n_b_c: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_nh_vu_ng_m_ng_nh_n_b_c.png", name: "Khung Vương Miện Bạc", category: "Khung Viền 🖼️" },
+  khung_vu_ng_ng_i_sao_h_ng_pastel: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_vu_ng_ng_i_sao_h_ng_pastel.png", name: "Khung Vương Miện Sao Hồng", category: "Khung Viền 🖼️" },
+  khung_xanh_v_tay_sao_v_ng: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "khung_xanh_v_tay_sao_v_ng.png", name: "Khung Xanh Vẽ Tay Sao Vàng", category: "Khung Viền 🖼️" },
   kl_cao_tho_rung_hoa_xanh: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_cao_tho_rung_hoa_xanh.png", name: "Cáo & Thỏ Rừng Hoa Xanh", category: "Khung Viền 🖼️" },
   kl_kuromi_pochacco_trang_den: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_kuromi_pochacco_trang_den.png", name: "Kuromi & Pochacco Trắng Đen", category: "Khung Viền 🖼️" },
   kl_my_melody_no_hong_ngot_ngao: { layout: "frame1x1", bg: "#ffffff", inset: 0, frame: FRAME_BASE + "kl_my_melody_no_hong_ngot_ngao.png", name: "My Melody Nơ Hồng Ngọt Ngào", category: "Khung Viền 🖼️" },
@@ -197,7 +198,7 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
       "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id, X-Admin-Secret, X-Locket-Token"
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Filter-Id, X-Admin-Secret, X-Locket-Token, X-Locket-AppCheck"
     };
 
     if (request.method === "OPTIONS") {
@@ -376,13 +377,17 @@ function decodeJwtUid(auth) {
   }
 }
 
-async function cacheLocketToken(env, auth) {
-  if (!env.CAPTURE || !auth) return;
-  const m = /Bearer\s+([A-Za-z0-9._-]{20,})/.exec(auth);
-  if (!m) return;
-  try {
-    await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, m[1], { expirationTtl: 3000 });
-  } catch (_) {}
+async function cacheLocketToken(env, auth, appCheck) {
+  if (!env.CAPTURE) return;
+  if (auth) {
+    const m = /Bearer\s+([A-Za-z0-9._-]{20,})/.exec(auth);
+    if (m) {
+      try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, m[1], { expirationTtl: 3000 }); } catch (_) {}
+    }
+  }
+  if (appCheck && String(appCheck).length > 20) {
+    try { await env.CAPTURE.put(LOCKET_APPCHECK_KV_KEY, String(appCheck).trim(), { expirationTtl: 3000 }); } catch (_) {}
+  }
 }
 
 async function getApprovedUsersList(env) {
@@ -409,7 +414,7 @@ async function backfillPendingUsersWithToken(env, authHeaderOrToken) {
 
   let tok = String(authHeaderOrToken || "").replace(/^Bearer\s+/i, "").trim();
   if (!tok) {
-    try { tok = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) {}
+    try { tok = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) { }
   }
   if (!tok) {
     tok = await refreshLocketIdToken(env);
@@ -421,7 +426,7 @@ async function backfillPendingUsersWithToken(env, authHeaderOrToken) {
     const item = list[i];
     if (!item.username || item.uid) continue;
     try {
-      const { r, j } = await fetchLocketUser(tok, item.username);
+      const { r, j } = await fetchLocketUser(tok, item.username, env);
       if (r.ok && (!j.result || !j.result.status || j.result.status === 200)) {
         const u = (j.result && j.result.data) || j.data || j.result || j;
         if (u && u.uid) {
@@ -436,7 +441,7 @@ async function backfillPendingUsersWithToken(env, authHeaderOrToken) {
           changed = true;
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
   if (changed) {
     await saveApprovedUsersList(env, list);
@@ -465,7 +470,7 @@ async function isUserApproved(env, uid, username) {
     if (id && !m.uid) { m.uid = id; updated = true; }
     if (u && !m.username) { m.username = u; updated = true; }
     if (updated) {
-      try { await saveApprovedUsersList(env, list); } catch (_) {}
+      try { await saveApprovedUsersList(env, list); } catch (_) { }
     }
   }
   return matchedIdx >= 0;
@@ -473,9 +478,10 @@ async function isUserApproved(env, uid, username) {
 
 async function handleCheckAccess(request, url, env, corsHeaders, ctx) {
   const locketTok = request.headers.get("X-Locket-Token") || "";
-  if (locketTok) {
-    if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, locketTok));
-    else await cacheLocketToken(env, locketTok);
+  const locketAppCheck = request.headers.get("X-Locket-AppCheck") || "";
+  if (locketTok || locketAppCheck) {
+    if (ctx && ctx.waitUntil) ctx.waitUntil(cacheLocketToken(env, locketTok, locketAppCheck));
+    else await cacheLocketToken(env, locketTok, locketAppCheck);
   }
   const uid = String(url.searchParams.get("uid") || "").trim();
   const username = String(url.searchParams.get("username") || "").trim().toLowerCase();
@@ -510,7 +516,7 @@ async function handleApproveUser(request, env, corsHeaders) {
     return json({ error: "storage_unavailable" }, corsHeaders, 502);
   }
   let body = null;
-  try { body = await request.json(); } catch (_) {}
+  try { body = await request.json(); } catch (_) { }
   if (!body || typeof body !== "object") {
     return json({ error: "invalid_body" }, corsHeaders, 400);
   }
@@ -526,7 +532,7 @@ async function handleApproveUser(request, env, corsHeaders) {
       let tok = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || "";
       if (!tok) tok = await refreshLocketIdToken(env);
       if (tok) {
-        const { r, j } = await fetchLocketUser(tok, username);
+        const { r, j } = await fetchLocketUser(tok, username, env);
         if (r.ok && (!j.result || !j.result.status || j.result.status === 200)) {
           const u = (j.result && j.result.data) || j.data || j.result || j;
           if (u && u.uid) {
@@ -537,7 +543,7 @@ async function handleApproveUser(request, env, corsHeaders) {
           }
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
   const list = await getApprovedUsersList(env);
   const idx = list.findIndex((x) => {
@@ -583,7 +589,7 @@ async function handleKickUser(request, env, key, corsHeaders) {
 async function refreshLocketIdToken(env) {
   let rt = env.LOCKET_REFRESH_TOKEN || "";
   if (!rt && env.CAPTURE) {
-    try { rt = (await env.CAPTURE.get(LOCKET_REFRESH_KV_KEY)) || ""; } catch (_) {}
+    try { rt = (await env.CAPTURE.get(LOCKET_REFRESH_KV_KEY)) || ""; } catch (_) { }
   }
   if (!rt) return "";
   try {
@@ -598,28 +604,35 @@ async function refreshLocketIdToken(env) {
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.id_token) {
       if (env.CAPTURE) {
-        try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, j.id_token, { expirationTtl: 3000 }); } catch (_) {}
+        try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, j.id_token, { expirationTtl: 3000 }); } catch (_) { }
         if (j.refresh_token) {
-          try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, j.refresh_token); } catch (_) {}
+          try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, j.refresh_token); } catch (_) { }
         }
       }
       return j.id_token;
     }
-  } catch (_) {}
+  } catch (_) { }
   return "";
 }
 
-async function fetchLocketUser(token, username) {
+async function fetchLocketUser(token, username, env) {
+  const hdrs = {
+    "Accept": "*/*",
+    "Authorization": "Bearer " + token,
+    "Content-Type": "application/json",
+    "X-Client-Version": "iOS/FirebaseSDK/10.23.1/FirebaseCore-iOS",
+    "X-Firebase-GMPID": "1:641029076083:ios:cc8eb46290d69b234fa606",
+    "X-Ios-Bundle-Identifier": "com.locket.Locket"
+  };
+  if (env && env.CAPTURE) {
+    try {
+      const ac = await env.CAPTURE.get(LOCKET_APPCHECK_KV_KEY);
+      if (ac) hdrs["X-Firebase-AppCheck"] = ac;
+    } catch (_) {}
+  }
   const r = await fetch("https://api.locketcamera.com/getUserByUsername", {
     method: "POST",
-    headers: {
-      "Accept": "*/*",
-      "Authorization": "Bearer " + token,
-      "Content-Type": "application/json",
-      "X-Client-Version": "iOS/FirebaseSDK/10.23.1/FirebaseCore-iOS",
-      "X-Firebase-GMPID": "1:641029076083:ios:cc8eb46290d69b234fa606",
-      "X-Ios-Bundle-Identifier": "com.locket.Locket"
-    },
+    headers: hdrs,
     body: JSON.stringify({ data: { username: username } })
   });
   const j = await r.json().catch(() => ({}));
@@ -631,7 +644,7 @@ async function handleLocketLookup(request, env, corsHeaders) {
     return json({ error: "unauthorized" }, corsHeaders, 401);
   }
   let body = null;
-  try { body = await request.json(); } catch (_) {}
+  try { body = await request.json(); } catch (_) { }
   if (!body || typeof body !== "object") {
     return json({ error: "invalid_body" }, corsHeaders, 400);
   }
@@ -658,12 +671,12 @@ async function handleLocketLookup(request, env, corsHeaders) {
     }
     token = authJson.idToken;
     if (authJson.refreshToken && env.CAPTURE) {
-      try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, authJson.refreshToken); } catch (_) {}
+      try { await env.CAPTURE.put(LOCKET_REFRESH_KV_KEY, authJson.refreshToken); } catch (_) { }
     }
   }
 
   if (!token && env.CAPTURE) {
-    try { token = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) {}
+    try { token = (await env.CAPTURE.get(LOCKET_TOKEN_KV_KEY)) || ""; } catch (_) { }
   }
   if (!token) {
     token = await refreshLocketIdToken(env);
@@ -674,14 +687,14 @@ async function handleLocketLookup(request, env, corsHeaders) {
   }
 
   if (env.CAPTURE) {
-    try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, token, { expirationTtl: 3000 }); } catch (_) {}
+    try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, token, { expirationTtl: 3000 }); } catch (_) { }
   }
 
-  let { r, j } = await fetchLocketUser(token, username);
+  let { r, j } = await fetchLocketUser(token, username, env);
   if (r.status === 401) {
     const refreshed = await refreshLocketIdToken(env);
     if (refreshed) {
-      ({ r, j } = await fetchLocketUser(refreshed, username));
+      ({ r, j } = await fetchLocketUser(refreshed, username, env));
     }
   }
   if (!r.ok || (j.result && j.result.status && j.result.status !== 200)) {
@@ -721,7 +734,7 @@ async function serveFrameAsset(env, path, corsHeaders) {
           }, corsHeaders)
         });
       }
-    } catch (_) {}
+    } catch (_) { }
   }
   try {
     const upstream = await fetch(GITHUB_FRAME_BASE + filename);
@@ -734,7 +747,7 @@ async function serveFrameAsset(env, path, corsHeaders) {
         }, corsHeaders)
       });
     }
-  } catch (_) {}
+  } catch (_) { }
   return new Response("not found", { status: 404, headers: corsHeaders });
 }
 
@@ -923,7 +936,7 @@ async function handleGetFilters(env, corsHeaders) {
         const arr = await r.json();
         if (Array.isArray(arr) && arr.length > 0) filters = arr;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
   if (!filters) filters = buildDefaultFilterList(allMap);
 
@@ -968,7 +981,7 @@ function isAllowedImageUrl(u) {
       return isLocketBucket(host.replace(".storage.googleapis.com", ""));
     }
     if (host === "locketcamera.com" || host.endsWith(".locketcamera.com")) return true;
-  } catch (_) {}
+  } catch (_) { }
   return false;
 }
 
@@ -1022,9 +1035,9 @@ function nativeFilterResponse(outputUrl, corsHeaders, wantsStream) {
 
 async function handleGeneratePost(request, env, url, corsHeaders, ctx, auth) {
   let raw = "";
-  try { raw = await request.text(); } catch (_) {}
+  try { raw = await request.text(); } catch (_) { }
   let body = null;
-  try { body = JSON.parse(raw); } catch (_) {}
+  try { body = JSON.parse(raw); } catch (_) { }
   if (!body || typeof body !== "object") {
     return json({ error: "unparsed_format" }, corsHeaders, 400);
   }
@@ -1079,14 +1092,14 @@ async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filt
           if (o && Array.isArray(o.cells) && (Date.now() - o.ts) < PB_SESSION_TTL_MS && o.cells.length < maxShots) {
             acc = o.cells;
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       acc.push(imageUrl);
       cells = acc.slice(0, maxShots);
       if (cells.length >= maxShots) {
-        try { await env.CAPTURE.delete(skey); } catch (_) {}
+        try { await env.CAPTURE.delete(skey); } catch (_) { }
       } else {
-        try { await env.CAPTURE.put(skey, JSON.stringify({ cells: cells, ts: Date.now() }), { expirationTtl: 300 }); } catch (_) {}
+        try { await env.CAPTURE.put(skey, JSON.stringify({ cells: cells, ts: Date.now() }), { expirationTtl: 300 }); } catch (_) { }
       }
     }
   }
@@ -1113,7 +1126,7 @@ async function handlePhotoboothFilter(env, url, corsHeaders, ctx, imageUrl, filt
 
 async function composeToId(env, id, spec) {
   if (!env.COMPOSE_URL) {
-    try { await env.CAPTURE.put("img:" + id, "ERR:no_compose_url", { expirationTtl: 300 }); } catch (_) {}
+    try { await env.CAPTURE.put("img:" + id, "ERR:no_compose_url", { expirationTtl: 300 }); } catch (_) { }
     return;
   }
   const ac = new AbortController();
@@ -1130,14 +1143,14 @@ async function composeToId(env, id, spec) {
     });
     clearTimeout(to);
     if (!r.ok) {
-      try { await env.CAPTURE.put("img:" + id, "ERR:compose_" + r.status, { expirationTtl: 300 }); } catch (_) {}
+      try { await env.CAPTURE.put("img:" + id, "ERR:compose_" + r.status, { expirationTtl: 300 }); } catch (_) { }
       return;
     }
     const buf = await r.arrayBuffer();
     await env.CAPTURE.put("img:" + id, arrayBufferToBase64(buf), { expirationTtl: 900 });
   } catch (_) {
     clearTimeout(to);
-    try { await env.CAPTURE.put("img:" + id, "ERR:compose_exc", { expirationTtl: 300 }); } catch (_) {}
+    try { await env.CAPTURE.put("img:" + id, "ERR:compose_exc", { expirationTtl: 300 }); } catch (_) { }
   }
 }
 
