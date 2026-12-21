@@ -259,6 +259,17 @@ try {
 } catch (_) {}
 
 function checkAccessAndRun() {
+  try {
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
+      const ts = parseInt($persistentStore.read('lkg_access_ts') || '0', 10);
+      if (ts && (Date.now() - ts) < 10000 && ident.uid && ident.username) {
+        const cachedAllowed = $persistentStore.read('lkg_gold_allowed') === '1';
+        if (cachedAllowed) return runProfileLogic();
+        return $done({});
+      }
+    }
+  } catch (_) {}
+
   if (typeof $httpClient === 'undefined' || !$httpClient.get) {
     return $done({});
   }
@@ -280,6 +291,7 @@ function checkAccessAndRun() {
         allowed = !!JSON.parse(data).allowed;
         if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
           $persistentStore.write(allowed ? '1' : '0', 'lkg_gold_allowed');
+          $persistentStore.write(String(Date.now()), 'lkg_access_ts');
         }
       } catch (_) {}
     }
