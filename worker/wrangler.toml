@@ -17,4 +17,4 @@ id = "0e1cb5dce99d43f6af87ae62c9161509"
 # Link endpoint Vercel sau khi deploy thư mục compose-api/:
 COMPOSE_URL = "https://locket-photobooth-compose-nguyenhominhquan2906-7281s-projects.vercel.app/api/compose"
 # (Tuỳ chọn) Link raw js/ai_filters.json trên GitHub của bạn; bỏ trống sẽ dùng danh sách tích hợp sẵn trong Worker
-# FILTERS_JSON_URL = "https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/js/ai_filters.json"
+# FILTERS_JSON_URL = "https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/ai_filters.json"

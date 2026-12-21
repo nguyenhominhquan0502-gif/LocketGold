@@ -4,7 +4,7 @@
  */
 
 // ==================== CẤU HÌNH (SỬA 3 DÒNG NÀY) ====================
-var WORKER_URL = "https://api-locket-gold.fabicomcam1710.workers.dev/"; // Link Worker Cloudflare của bạn (không có dấu / ở cuối)
+var WORKER_URL = "https://locket-photobooth.nguyenhominhquan2906.workers.dev"; // Link Worker Cloudflare của bạn (không có dấu / ở cuối)
 var WORKER_SECRET = "Nghia1710";                    // Phải GIỐNG HỆT biến WORKER_SECRET đã cài trên Cloudflare
 var FILTER_ID = "on";                               // Đổi tên filter muốn dùng (hoặc để "off" để tắt)
 // ===================================================================
