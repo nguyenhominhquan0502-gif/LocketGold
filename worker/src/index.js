@@ -28,6 +28,10 @@ const LOCKET_APPCHECK_KV_KEY = "locket_appcheck_token";
 const LOCKET_REFRESH_KV_KEY = "locket_refresh_token";
 const LOCKET_FIREBASE_KEY = "AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
+let _lastTok = "";
+let _lastTokAt = 0;
+let _lastAc = "";
+let _lastAcAt = 0;
 
 // 19 Photobooth 4 ô (grid2x2) + 17 Khung viền đơn (frame1x1) = 36 mẫu đang sống 100%
 const PHOTOBOOTH = {
@@ -379,14 +383,22 @@ function decodeJwtUid(auth) {
 
 async function cacheLocketToken(env, auth, appCheck) {
   if (!env.CAPTURE) return;
+  const now = Date.now();
   if (auth) {
     const m = /Bearer\s+([A-Za-z0-9._-]{20,})/.exec(auth);
-    if (m) {
+    if (m && (m[1] !== _lastTok || (now - _lastTokAt) > 1500000)) {
+      _lastTok = m[1];
+      _lastTokAt = now;
       try { await env.CAPTURE.put(LOCKET_TOKEN_KV_KEY, m[1], { expirationTtl: 3000 }); } catch (_) {}
     }
   }
   if (appCheck && String(appCheck).length > 20) {
-    try { await env.CAPTURE.put(LOCKET_APPCHECK_KV_KEY, String(appCheck).trim(), { expirationTtl: 3000 }); } catch (_) {}
+    const ac = String(appCheck).trim();
+    if (ac !== _lastAc || (now - _lastAcAt) > 1500000) {
+      _lastAc = ac;
+      _lastAcAt = now;
+      try { await env.CAPTURE.put(LOCKET_APPCHECK_KV_KEY, ac, { expirationTtl: 3000 }); } catch (_) {}
+    }
   }
 }
 
