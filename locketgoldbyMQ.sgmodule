@@ -29,7 +29,7 @@ firebaseremoteconfigrealtime.googleapis.com = 0.0.0.0
 
 [Script]
 # === CORE: Mở khóa Gold VIP ===
-revenuecat = type=http-response, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts$|subscribers\/[^/]+$), script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket.js, requires-body=true, max-size=-1, timeout=60
+revenuecat = type=http-response, pattern=^https:\/\/api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers\/[^/?]+)(\?.*)?$, script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/locket.js, requires-body=true, max-size=-1, timeout=60
 
 # === CORE: Xóa ETag cache (RevenueCat + Firebase Remote Config) ===
 deleteHeader = type=http-request, pattern=^https:\/\/(api\.(revenuecat|rc-backup)\.com\/.+\/(receipts|subscribers)|firebaseremoteconfig\.googleapis\.com\/v1\/.+), script-path=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/js/deleteHeader.js, timeout=60

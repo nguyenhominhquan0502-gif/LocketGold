@@ -4224,28 +4224,38 @@ try {
 } catch (_) {}
 
 if (typeof $httpClient !== "undefined" && $httpClient.get) {
+  let cached = false;
+  let cachedDelta = null;
+  try {
+    if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
+      cached = $persistentStore.read("lkg_gold_allowed") === "1";
+      const cfRaw = $persistentStore.read("lkg_cached_frame_delta");
+      if (cfRaw) cachedDelta = JSON.parse(cfRaw);
+    }
+  } catch (_) {}
+
+  if (!__rcUid && !__rcUser) {
+    return applyRemoteAndFinish(cached, cachedDelta);
+  }
+
   const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser) + "&include_frames=1";
   $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
     if (err || !data) {
-      let cached = false;
-      let cachedDelta = null;
-      try {
-        if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
-          cached = $persistentStore.read("lkg_gold_allowed") === "1";
-          const cfRaw = $persistentStore.read("lkg_cached_frame_delta");
-          if (cfRaw) cachedDelta = JSON.parse(cfRaw);
-        }
-      } catch (_) {}
       return applyRemoteAndFinish(cached, cachedDelta);
     }
     try {
       const parsed = JSON.parse(data);
+      try {
+        if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+          $persistentStore.write(parsed.allowed ? "1" : "0", "lkg_gold_allowed");
+        }
+      } catch (_) {}
       const delta = (Array.isArray(parsed.hiddenFrames) || Array.isArray(parsed.customFrames))
         ? { hiddenFrames: parsed.hiddenFrames || [], customFrames: parsed.customFrames || [] }
         : null;
       return applyRemoteAndFinish(!!parsed.allowed, delta);
     } catch (_) {
-      return applyRemoteAndFinish(false, null);
+      return applyRemoteAndFinish(cached, cachedDelta);
     }
   });
 } else {

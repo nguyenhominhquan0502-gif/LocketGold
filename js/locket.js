@@ -166,9 +166,9 @@ if (uid && uid !== storedUid) {
   try { if (typeof $persistentStore !== "undefined" && $persistentStore.write) $persistentStore.write(uid, "lkg_uid"); } catch (_) {}
 }
 
-function finishRevenueCat(allowed) {
+function finishRevenueCat(allowed, persistState) {
   try {
-    if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+    if (persistState && typeof $persistentStore !== "undefined" && $persistentStore.write) {
       $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
     }
   } catch (_) {}
@@ -180,20 +180,23 @@ function finishRevenueCat(allowed) {
 }
 
 if (typeof $httpClient !== "undefined" && $httpClient.get) {
+  let cached = false;
+  try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
+  if (!uid && !storedUser) {
+    return finishRevenueCat(cached, false);
+  }
   const q = ACCESS_CHECK_URL + "?uid=" + encodeURIComponent(uid) + "&username=" + encodeURIComponent(storedUser);
   $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
     if (err || !data) {
-      let cached = false;
-      try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
-      return finishRevenueCat(cached);
+      return finishRevenueCat(cached, false);
     }
     try {
       const res = JSON.parse(data);
-      return finishRevenueCat(!!res.allowed);
+      return finishRevenueCat(!!res.allowed, true);
     } catch (_) {
-      return finishRevenueCat(false);
+      return finishRevenueCat(cached, false);
     }
   });
 } else {
-  finishRevenueCat(false);
+  finishRevenueCat(false, false);
 }
