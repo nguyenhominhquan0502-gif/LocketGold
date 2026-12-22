@@ -22,12 +22,15 @@ const FRAME_BASE = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/a
 const GITHUB_FRAME_BASE = "https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/assets/frames/";
 const CUSTOM_FRAMES_KV_KEY = "custom_frames";
 const HIDDEN_FRAMES_KV_KEY = "hidden_frames";
+const MUSIC_TRACKS_KV_KEY = "music_tracks";
 const APPROVED_USERS_KV_KEY = "approved_users";
 const LOCKET_TOKEN_KV_KEY = "locket_lookup_token";
 const LOCKET_APPCHECK_KV_KEY = "locket_appcheck_token";
 const LOCKET_REFRESH_KV_KEY = "locket_refresh_token";
 const LOCKET_FIREBASE_KEY = "AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So";
 const MAX_FRAME_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_MUSIC_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_MUSIC_DURATION_SEC = 300;
 let _lastTok = "";
 let _lastTokAt = 0;
 let _lastAc = "";
@@ -234,6 +237,23 @@ export default {
 
       if (path.indexOf("/assets/frames/") === 0) {
         return await serveFrameAsset(env, path, corsHeaders);
+      }
+
+      if (path.indexOf("/assets/music/") === 0) {
+        return await serveMusicAsset(env, path, corsHeaders);
+      }
+
+      if (path === "/api/music-tracks" && request.method === "GET") {
+        return await handleListMusicTracks(env, corsHeaders);
+      }
+
+      if (path === "/api/music-tracks" && request.method === "POST") {
+        return await handleUploadMusicTrack(request, env, url, corsHeaders);
+      }
+
+      if (path.indexOf("/api/music-tracks/") === 0 && request.method === "DELETE") {
+        const trackId = decodeURIComponent(path.slice("/api/music-tracks/".length));
+        return await handleDeleteMusicTrack(request, env, trackId, corsHeaders);
       }
 
       if (path === "/api/frames" && request.method === "GET") {
@@ -987,6 +1007,114 @@ async function handleDeleteFrame(request, env, uid, corsHeaders) {
     return json({ ok: true, deleted: uid, type: "builtin" }, corsHeaders);
   }
   return json({ error: "not_found" }, corsHeaders, 404);
+}
+
+async function getMusicTracksList(env) {
+  if (!env.CAPTURE) return [];
+  try {
+    const raw = await env.CAPTURE.get(MUSIC_TRACKS_KV_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function serveMusicAsset(env, path, corsHeaders) {
+  if (!env.CAPTURE) return new Response("storage unavailable", { status: 500 });
+  const id = path.slice("/assets/music/".length).replace(/[^a-z0-9_]/gi, "");
+  if (!id) return new Response("not found", { status: 404, headers: corsHeaders });
+  const res = await env.CAPTURE.getWithMetadata("music:" + id, { type: "arrayBuffer" });
+  if (!res || !res.value) return new Response("not found", { status: 404, headers: corsHeaders });
+  const ct = (res.metadata && res.metadata.contentType) || "audio/mpeg";
+  return new Response(res.value, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": ct,
+      "Cache-Control": "public, max-age=3600"
+    }
+  });
+}
+
+async function handleListMusicTracks(env, corsHeaders) {
+  const tracks = await getMusicTracksList(env);
+  return json({ ok: true, maxDuration: MAX_MUSIC_DURATION_SEC, tracks: tracks }, corsHeaders);
+}
+
+async function handleUploadMusicTrack(request, env, url, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  let form;
+  try {
+    form = await request.formData();
+  } catch (_) {
+    return json({ error: "invalid_multipart" }, corsHeaders, 400);
+  }
+  const file = form.get("audio");
+  const title = String(form.get("title") || "").trim().slice(0, 80);
+  const artist = String(form.get("artist") || "").trim().slice(0, 80);
+  const theme = String(form.get("theme") || "dark").trim().toLowerCase();
+  const duration = parseFloat(String(form.get("duration") || "0")) || 0;
+
+  if (!file || typeof file.arrayBuffer !== "function") {
+    return json({ error: "missing_audio" }, corsHeaders, 400);
+  }
+  if (file.size <= 0 || file.size > MAX_MUSIC_UPLOAD_BYTES) {
+    return json({ error: "audio_too_large_max_15mb" }, corsHeaders, 400);
+  }
+  if (duration <= 0 || duration > MAX_MUSIC_DURATION_SEC) {
+    return json({ error: "duration_exceeds_5m" }, corsHeaders, 400);
+  }
+  if (!title) {
+    return json({ error: "missing_title" }, corsHeaders, 400);
+  }
+
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 28) || "track";
+  const id = slug + "_" + Math.random().toString(36).slice(2, 8);
+  const buf = await file.arrayBuffer();
+  await env.CAPTURE.put("music:" + id, buf, {
+    metadata: { contentType: file.type || "audio/mpeg" }
+  });
+
+  const tracks = await getMusicTracksList(env);
+  const item = {
+    id: id,
+    title: title,
+    artist: artist || "Unknown Artist",
+    theme: ["dark", "light", "pink", "blue"].includes(theme) ? theme : "dark",
+    duration: Math.round(duration * 10) / 10,
+    audioUrl: url.origin + "/assets/music/" + id,
+    createdAt: Date.now()
+  };
+  tracks.unshift(item);
+  await env.CAPTURE.put(MUSIC_TRACKS_KV_KEY, JSON.stringify(tracks));
+  return json({ ok: true, track: item }, corsHeaders);
+}
+
+async function handleDeleteMusicTrack(request, env, id, corsHeaders) {
+  if (!isAdminAuthorized(request, env)) {
+    return json({ error: "unauthorized" }, corsHeaders, 401);
+  }
+  if (!env.CAPTURE) {
+    return json({ error: "storage_unavailable" }, corsHeaders, 502);
+  }
+  const cleanId = String(id || "").replace(/[^a-z0-9_]/gi, "");
+  if (!cleanId) return json({ error: "invalid_id" }, corsHeaders, 400);
+
+  const tracks = await getMusicTracksList(env);
+  const next = tracks.filter((t) => t.id !== cleanId);
+  if (next.length === tracks.length) {
+    return json({ error: "not_found" }, corsHeaders, 404);
+  }
+  await env.CAPTURE.put(MUSIC_TRACKS_KV_KEY, JSON.stringify(next));
+  await env.CAPTURE.delete("music:" + cleanId);
+  return json({ ok: true, deleted: cleanId }, corsHeaders);
 }
 
 function buildDefaultFilterList(allMap) {

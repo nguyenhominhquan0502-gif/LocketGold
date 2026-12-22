@@ -383,7 +383,7 @@
               <input id="mcImageInput" type="file" accept="image/*" />
             </div>
             <div>
-              <label>Chọn file nhạc (.mp3 / .m4a / .wav)</label>
+              <label>Chọn file nhạc (.mp3 / .m4a / .wav — tối đa 5 phút)</label>
               <input id="mcAudioInput" type="file" accept="audio/*" />
             </div>
           </div>
@@ -418,7 +418,7 @@
               <input id="mcStartRange" type="range" min="0" max="0" step="0.5" value="0" />
             </div>
             <div>
-              <label>Thời lượng cắt (1–60s): <span id="mcDurLabel">15s</span></label>
+              <label>Thời lượng cắt (tuỳ chỉnh 1–60s): <span id="mcDurLabel">15s</span></label>
               <input id="mcDurRange" type="range" min="1" max="60" step="1" value="15" />
             </div>
           </div>
@@ -428,9 +428,17 @@
               <button class="btn btn-ghost" id="mcPreviewAudioBtn" style="margin-top:0">Nghe thử đoạn đã cắt</button>
               <button class="btn btn-primary" id="mcExportVideoBtn" style="margin-top:0">Xuất Video có nhạc (≤ 60s)</button>
               <button class="btn btn-ghost" id="mcExportPngBtn" style="margin-top:0">Tạo Khung PNG → Nạp Upload</button>
+              <button class="btn btn-ghost" id="mcSaveTrackBtn" style="margin-top:0">Lưu bài vào Kho Nhạc (Admin)</button>
               <div class="status" id="mcStatusMsg" style="margin-top:2px"></div>
               <div id="mcDownloadArea"></div>
             </div>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span style="font-size:0.86rem;font-weight:600;color:var(--muted)">Kho Nhạc Mẫu (Max 5p)</span>
+              <button class="btn btn-sm btn-ghost" id="mcRefreshTracksBtn" style="width:auto;margin-top:0">Tải lại</button>
+            </div>
+            <div id="mcTrackList" style="display:flex;flex-direction:column;gap:6px"></div>
           </div>
         </div>
 
@@ -835,12 +843,17 @@
     const mcPreviewAudioBtn = document.getElementById("mcPreviewAudioBtn");
     const mcExportVideoBtn = document.getElementById("mcExportVideoBtn");
     const mcExportPngBtn = document.getElementById("mcExportPngBtn");
+    const mcSaveTrackBtn = document.getElementById("mcSaveTrackBtn");
+    const mcRefreshTracksBtn = document.getElementById("mcRefreshTracksBtn");
+    const mcTrackListEl = document.getElementById("mcTrackList");
     const mcStatusEl = document.getElementById("mcStatusMsg");
     const mcDownloadEl = document.getElementById("mcDownloadArea");
 
+    const MAX_MUSIC_DURATION_SEC = 300;
     let mcLoadedImg = null;
     let mcAudioBuffer = null;
     let mcAudioCtx = null;
+    let mcCurrentAudioFile = null;
     let mcPreviewSource = null;
     let mcPreviewTimer = null;
 
@@ -1013,6 +1026,28 @@
       img.src = URL.createObjectURL(f);
     });
 
+    function applyDecodedAudio(buf, sourceLabel) {
+      const total = buf.duration;
+      if (total > MAX_MUSIC_DURATION_SEC) {
+        mcAudioBuffer = null;
+        mcCurrentAudioFile = null;
+        mcAudioDurEl.value = fmtTime(total) + " (Vượt 5p!)";
+        setMcStatus("Nhạc dài hơn 5 phút (" + fmtTime(total) + "). Tối đa 5:00.", false);
+        return false;
+      }
+      mcAudioBuffer = buf;
+      mcAudioDurEl.value = fmtTime(total) + " (" + total.toFixed(1) + "s)";
+      const maxStart = Math.max(0, Math.floor(total - 1));
+      mcStartRangeEl.max = String(maxStart);
+      mcStartRangeEl.value = "0";
+      const defDur = Math.min(60, Math.max(1, Math.floor(total)));
+      mcDurRangeEl.max = String(defDur);
+      mcDurRangeEl.value = String(Math.min(15, defDur));
+      refreshMcPreview();
+      setMcStatus(sourceLabel || "Đã nạp nhạc, kéo chọn đoạn cắt (1–60s) rồi bấm Xuất Video.", true);
+      return true;
+    }
+
     mcAudioEl.addEventListener("change", async () => {
       const f = mcAudioEl.files[0];
       if (!f) return;
@@ -1021,18 +1056,11 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!mcAudioCtx) mcAudioCtx = new AC();
         const ab = await f.arrayBuffer();
-        mcAudioBuffer = await mcAudioCtx.decodeAudioData(ab);
-        const total = mcAudioBuffer.duration;
-        mcAudioDurEl.value = fmtTime(total) + " (" + total.toFixed(1) + "s)";
-        const maxStart = Math.max(0, Math.floor(total - 1));
-        mcStartRangeEl.max = String(maxStart);
-        mcStartRangeEl.value = "0";
-        const defDur = Math.min(60, Math.max(1, Math.floor(total)));
-        mcDurRangeEl.max = String(defDur);
-        mcDurRangeEl.value = String(Math.min(30, defDur));
-        refreshMcPreview();
-        setMcStatus("Đã nạp nhạc, chọn khoảng cắt rồi bấm Xuất Video.", true);
+        const buf = await mcAudioCtx.decodeAudioData(ab);
+        mcCurrentAudioFile = f;
+        applyDecodedAudio(buf);
       } catch (e) {
+        mcCurrentAudioFile = null;
         setMcStatus("Không đọc được file nhạc: " + e.message, false);
       }
     });
@@ -1156,7 +1184,119 @@
       }, dur * 1000 + 150);
     });
 
+    async function loadMusicTracks() {
+      mcTrackListEl.innerHTML = `<span style="color:var(--muted);font-size:0.82rem">Đang tải kho nhạc...</span>`;
+      try {
+        const r = await fetch(base() + "/api/music-tracks");
+        const j = await r.json();
+        const tracks = (j && Array.isArray(j.tracks)) ? j.tracks : [];
+        if (!tracks.length) {
+          mcTrackListEl.innerHTML = `<span style="color:var(--muted);font-size:0.82rem">Chưa có bài nhạc nào trong kho.</span>`;
+          return;
+        }
+        mcTrackListEl.innerHTML = tracks.map((t) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#0d1322">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:0.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(t.title)}</div>
+              <div style="font-size:0.75rem;color:var(--muted)">${escapeHtml(t.artist)} · ${fmtTime(t.duration)} · ${escapeHtml(t.theme)}</div>
+            </div>
+            <button class="btn btn-sm btn-primary" data-pick-track="${escapeHtml(t.id)}" style="width:auto;margin-top:0">Chọn</button>
+            <button class="btn btn-sm btn-danger" data-del-track="${escapeHtml(t.id)}" style="width:auto;margin-top:0">Xóa</button>
+          </div>
+        `).join("");
+
+        mcTrackListEl.querySelectorAll("[data-pick-track]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-pick-track");
+            const t = tracks.find((x) => x.id === id);
+            if (!t) return;
+            setMcStatus("Đang tải nhạc '" + t.title + "'...", null);
+            try {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!mcAudioCtx) mcAudioCtx = new AC();
+              const res = await fetch(t.audioUrl);
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              const ab = await res.arrayBuffer();
+              const buf = await mcAudioCtx.decodeAudioData(ab);
+              mcTitleEl.value = t.title;
+              mcArtistEl.value = t.artist;
+              mcThemeEl.value = t.theme || "dark";
+              mcCurrentAudioFile = null;
+              applyDecodedAudio(buf, "Đã nạp '" + t.title + "'. Chọn ảnh rồi kéo cắt 1–60s để xuất video!");
+            } catch (e) {
+              setMcStatus("Không tải được nhạc: " + e.message, false);
+            }
+          });
+        });
+
+        mcTrackListEl.querySelectorAll("[data-del-track]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const secret = adminSecretEl.value.trim();
+            if (!secret) return setMcStatus("Nhập Admin Secret ở trên để xóa nhạc.", false);
+            const id = btn.getAttribute("data-del-track");
+            try {
+              const rDel = await fetch(base() + "/api/music-tracks/" + encodeURIComponent(id), {
+                method: "DELETE",
+                headers: { "X-Admin-Secret": secret }
+              });
+              if (!rDel.ok) {
+                const jDel = await rDel.json().catch(() => ({}));
+                return setMcStatus("Xóa thất bại: " + (jDel.error || rDel.status), false);
+              }
+              setMcStatus("Đã xóa bài nhạc khỏi kho.", true);
+              loadMusicTracks();
+            } catch (e) {
+              setMcStatus("Lỗi xóa nhạc: " + e.message, false);
+            }
+          });
+        });
+      } catch (e) {
+        mcTrackListEl.innerHTML = `<span style="color:var(--danger);font-size:0.82rem">Lỗi tải kho nhạc: ${escapeHtml(e.message)}</span>`;
+      }
+    }
+
+    mcSaveTrackBtn.addEventListener("click", async () => {
+      const secret = adminSecretEl.value.trim();
+      if (!secret) return setMcStatus("Nhập Admin Secret ở trên để lưu bài lên kho.", false);
+      if (!mcCurrentAudioFile || !mcAudioBuffer) {
+        return setMcStatus("Vui lòng chọn file nhạc (≤ 5 phút) từ máy trước khi lưu.", false);
+      }
+      if (mcAudioBuffer.duration > MAX_MUSIC_DURATION_SEC) {
+        return setMcStatus("Nhạc vượt quá giới hạn 5 phút.", false);
+      }
+      mcSaveTrackBtn.disabled = true;
+      setMcStatus("Đang upload bài nhạc lên Worker...", null);
+      try {
+        const fd = new FormData();
+        fd.append("audio", mcCurrentAudioFile);
+        fd.append("title", (mcTitleEl.value || "Untitled").trim());
+        fd.append("artist", (mcArtistEl.value || "Unknown").trim());
+        fd.append("theme", mcThemeEl.value || "dark");
+        fd.append("duration", String(mcAudioBuffer.duration));
+
+        const r = await fetch(base() + "/api/music-tracks", {
+          method: "POST",
+          headers: { "X-Admin-Secret": secret },
+          body: fd
+        });
+        const j = await r.json();
+        if (!r.ok) {
+          setMcStatus("Lưu thất bại: " + (j.error || r.status), false);
+        } else {
+          setMcStatus("Đã lưu '" + j.track.title + "' lên Kho Nhạc Worker!", true);
+          loadMusicTracks();
+        }
+      } catch (e) {
+        setMcStatus("Lỗi lưu nhạc: " + e.message, false);
+      } finally {
+        mcSaveTrackBtn.disabled = false;
+      }
+    });
+
+    mcRefreshTracksBtn.addEventListener("click", loadMusicTracks);
+
     refreshMcPreview();
+    loadMusicTracks();
   </script>
 </body>
 
