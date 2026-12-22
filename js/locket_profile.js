@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  *   🚀 LOCKET GOLD VIP - PROFILE BADGE & AI MOMENT UNLOCKER
- *   Tác giả: itsduyah
+ *   Locket Gold VIP
  *   Tính năng:
  *     1. Bật huy hiệu Locket Gold vĩnh viễn trên trang cá nhân
  *     2. Bẻ khóa toàn bộ ảnh AI / Moment có bộ lọc Gold

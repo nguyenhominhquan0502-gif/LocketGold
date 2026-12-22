@@ -41,7 +41,7 @@ const popupConfig = {
 // (Bạn có thể thay đổi link ảnh PNG khung viền trong suốt của bạn tại đây)
 // =============================================================================
 const widgetFrameConfig = {
-  "uid": "custom_frame_itsduyah",
+  "uid": "custom_frame_locketgold",
   "url": "https://i.ibb.co/1Yt1Dzzy/Shin-chan-1.png", // Dán link ảnh khung viền PNG trong suốt của BẠN vào đây (để trống = không dùng khung)
   "placement": "above", // "below" (nằm dưới) hoặc "above" (nằm đè lên viền widget)
   "use_local_time_zone": true,
