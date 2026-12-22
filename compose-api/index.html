@@ -372,6 +372,68 @@
           </div>
         </div>
 
+        <div class="card" id="musicCardStudio">
+          <div class="frames-header">
+            <h2 style="margin:0">Music Card + Cắt nhạc (≤ 60s)</h2>
+            <span class="badge">1080×1080</span>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Chọn ảnh cho thẻ nhạc</label>
+              <input id="mcImageInput" type="file" accept="image/*" />
+            </div>
+            <div>
+              <label>Chọn file nhạc (.mp3 / .m4a / .wav)</label>
+              <input id="mcAudioInput" type="file" accept="audio/*" />
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Tên bài hát (in lên frame)</label>
+              <input id="mcTitle" value="Thêm Bao Nhiêu Lâu" placeholder="Nhập tên bài hát..." />
+            </div>
+            <div>
+              <label>Ca sĩ / Mô tả</label>
+              <input id="mcArtist" value="Đạt G, Du Uyên" placeholder="Nhập tên ca sĩ..." />
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Giao diện thẻ</label>
+              <select id="mcTheme">
+                <option value="dark">Tối Glass (chuẩn mẫu)</option>
+                <option value="light">Sáng Minimal</option>
+                <option value="pink">Hồng Pastel</option>
+                <option value="blue">Xanh Đêm</option>
+              </select>
+            </div>
+            <div>
+              <label>Tổng thời lượng nhạc</label>
+              <input id="mcAudioDurationText" value="Chưa chọn file nhạc" readonly />
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Bắt đầu cắt (giây): <span id="mcStartLabel">0s</span></label>
+              <input id="mcStartRange" type="range" min="0" max="0" step="0.5" value="0" />
+            </div>
+            <div>
+              <label>Thời lượng cắt (1–60s): <span id="mcDurLabel">15s</span></label>
+              <input id="mcDurRange" type="range" min="1" max="60" step="1" value="15" />
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap">
+            <canvas id="mcPreviewCanvas" width="1080" height="1080" style="width:200px;height:200px;border-radius:12px;border:1px solid var(--border);background:#0d1322;flex-shrink:0"></canvas>
+            <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px">
+              <button class="btn btn-ghost" id="mcPreviewAudioBtn" style="margin-top:0">Nghe thử đoạn đã cắt</button>
+              <button class="btn btn-primary" id="mcExportVideoBtn" style="margin-top:0">Xuất Video có nhạc (≤ 60s)</button>
+              <button class="btn btn-ghost" id="mcExportPngBtn" style="margin-top:0">Tạo Khung PNG → Nạp Upload</button>
+              <div class="status" id="mcStatusMsg" style="margin-top:2px"></div>
+              <div id="mcDownloadArea"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="frames-header">
             <h2 style="margin:0">Danh sách khung (<span id="frameCount">0</span>)</h2>
@@ -756,6 +818,345 @@
     }
     refreshBtn.addEventListener("click", loadAll);
     loadAll();
+
+    // === MUSIC CARD + AUDIO TRIMMER (<= 60s) ===
+    const mcImageEl = document.getElementById("mcImageInput");
+    const mcAudioEl = document.getElementById("mcAudioInput");
+    const mcTitleEl = document.getElementById("mcTitle");
+    const mcArtistEl = document.getElementById("mcArtist");
+    const mcThemeEl = document.getElementById("mcTheme");
+    const mcAudioDurEl = document.getElementById("mcAudioDurationText");
+    const mcStartRangeEl = document.getElementById("mcStartRange");
+    const mcDurRangeEl = document.getElementById("mcDurRange");
+    const mcStartLabelEl = document.getElementById("mcStartLabel");
+    const mcDurLabelEl = document.getElementById("mcDurLabel");
+    const mcCanvas = document.getElementById("mcPreviewCanvas");
+    const mcCtx = mcCanvas.getContext("2d");
+    const mcPreviewAudioBtn = document.getElementById("mcPreviewAudioBtn");
+    const mcExportVideoBtn = document.getElementById("mcExportVideoBtn");
+    const mcExportPngBtn = document.getElementById("mcExportPngBtn");
+    const mcStatusEl = document.getElementById("mcStatusMsg");
+    const mcDownloadEl = document.getElementById("mcDownloadArea");
+
+    let mcLoadedImg = null;
+    let mcAudioBuffer = null;
+    let mcAudioCtx = null;
+    let mcPreviewSource = null;
+    let mcPreviewTimer = null;
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return m + ":" + String(r).padStart(2, "0");
+    }
+
+    function setMcStatus(msg, ok) {
+      mcStatusEl.textContent = msg;
+      mcStatusEl.className = "status " + (ok === true ? "ok" : ok === false ? "err" : "");
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawMusicCard(ctx, progressRatio, elapsedSec, totalSec, cutoutTransparent) {
+      const W = 1080, H = 1080;
+      ctx.clearRect(0, 0, W, H);
+      const theme = mcThemeEl.value || "dark";
+      const palettes = {
+        dark:  { bg: "#14161a", card: "rgba(32, 34, 40, 0.90)", border: "rgba(255,255,255,0.16)", text: "#ffffff", sub: "#cbd5e1", barBg: "rgba(255,255,255,0.22)", barFill: "#ffffff" },
+        light: { bg: "#f1f5f9", card: "rgba(255, 255, 255, 0.94)", border: "rgba(15,23,42,0.12)", text: "#0f172a", sub: "#475569", barBg: "rgba(15,23,42,0.15)", barFill: "#0f172a" },
+        pink:  { bg: "#fce7f3", card: "rgba(255, 241, 248, 0.92)", border: "rgba(244,114,182,0.35)", text: "#831843", sub: "#be185d", barBg: "rgba(190,24,93,0.18)", barFill: "#db2777" },
+        blue:  { bg: "#0f172a", card: "rgba(30, 41, 59, 0.92)", border: "rgba(56,189,248,0.28)", text: "#f8fafc", sub: "#93c5fd", barBg: "rgba(147,197,253,0.22)", barFill: "#38bdf8" }
+      };
+      const pal = palettes[theme] || palettes.dark;
+
+      if (!cutoutTransparent) {
+        if (mcLoadedImg) {
+          ctx.save();
+          ctx.filter = "blur(36px) brightness(0.55)";
+          const scale = Math.max(W / mcLoadedImg.width, H / mcLoadedImg.height);
+          const dw = mcLoadedImg.width * scale, dh = mcLoadedImg.height * scale;
+          ctx.drawImage(mcLoadedImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = pal.bg;
+          ctx.fillRect(0, 0, W, H);
+        }
+      } else {
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const cardX = 120, cardY = 60, cardW = 840, cardH = 960;
+      ctx.save();
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 48);
+      ctx.fillStyle = pal.card;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = pal.border;
+      ctx.stroke();
+      ctx.restore();
+
+      const artX = 168, artY = 108, artW = 744, artH = 540;
+      if (cutoutTransparent) {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        roundRectPath(ctx, artX, artY, artW, artH, 28);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.save();
+        roundRectPath(ctx, artX, artY, artW, artH, 28);
+        ctx.clip();
+        if (mcLoadedImg) {
+          const s = Math.max(artW / mcLoadedImg.width, artH / mcLoadedImg.height);
+          const dw = mcLoadedImg.width * s, dh = mcLoadedImg.height * s;
+          ctx.drawImage(mcLoadedImg, artX + (artW - dw) / 2, artY + (artH - dh) / 2, dw, dh);
+        } else {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(artX, artY, artW, artH);
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 32px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Chọn ảnh để xem trước", artX + artW / 2, artY + artH / 2);
+        }
+        ctx.restore();
+      }
+
+      const title = (mcTitleEl.value || "Tên bài hát").trim();
+      const artist = (mcArtistEl.value || "Ca sĩ").trim();
+
+      ctx.save();
+      ctx.textAlign = "left";
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 36px system-ui, -apple-system, sans-serif";
+      const maxTextW = 680;
+      let tDisp = title;
+      while (ctx.measureText(tDisp).width > maxTextW && tDisp.length > 3) tDisp = tDisp.slice(0, -1);
+      if (tDisp !== title) tDisp = tDisp.trim() + "…";
+      ctx.fillText(tDisp, 172, 706);
+
+      ctx.fillStyle = pal.sub;
+      ctx.font = "500 28px system-ui, -apple-system, sans-serif";
+      let aDisp = artist;
+      while (ctx.measureText(aDisp).width > maxTextW && aDisp.length > 3) aDisp = aDisp.slice(0, -1);
+      if (aDisp !== artist) aDisp = aDisp.trim() + "…";
+      ctx.fillText(aDisp, 172, 748);
+
+      // Progress bar
+      const barX = 172, barY = 786, barW = 736, barH = 10;
+      roundRectPath(ctx, barX, barY, barW, barH, 5);
+      ctx.fillStyle = pal.barBg;
+      ctx.fill();
+      const p = Math.max(0, Math.min(1, progressRatio));
+      roundRectPath(ctx, barX, barY, Math.max(12, barW * p), barH, 5);
+      ctx.fillStyle = pal.barFill;
+      ctx.fill();
+
+      ctx.fillStyle = pal.sub;
+      ctx.font = "600 22px system-ui, sans-serif";
+      ctx.fillText(fmtTime(elapsedSec), barX, 828);
+      ctx.textAlign = "right";
+      ctx.fillText("-" + fmtTime(Math.max(0, totalSec - elapsedSec)), barX + barW, 828);
+
+      // Controls: <<  ||  >>
+      ctx.textAlign = "center";
+      ctx.fillStyle = pal.text;
+      ctx.font = "700 44px system-ui, sans-serif";
+      ctx.fillText("⏮", 360, 902);
+      ctx.font = "700 54px system-ui, sans-serif";
+      ctx.fillText("⏸", 540, 905);
+      ctx.font = "700 44px system-ui, sans-serif";
+      ctx.fillText("⏭", 720, 902);
+
+      // Volume bar
+      const volX = 240, volY = 956, volW = 600, volH = 8;
+      ctx.font = "600 24px system-ui, sans-serif";
+      ctx.fillStyle = pal.sub;
+      ctx.fillText("🔈", 205, 968);
+      ctx.fillText("🔊", 875, 968);
+      roundRectPath(ctx, volX, volY, volW, volH, 4);
+      ctx.fillStyle = pal.barBg;
+      ctx.fill();
+      roundRectPath(ctx, volX, volY, volW * 0.72, volH, 4);
+      ctx.fillStyle = pal.barFill;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function refreshMcPreview() {
+      const start = parseFloat(mcStartRangeEl.value || "0") || 0;
+      const dur = parseInt(mcDurRangeEl.value || "15", 10) || 15;
+      mcStartLabelEl.textContent = start + "s";
+      mcDurLabelEl.textContent = dur + "s";
+      drawMusicCard(mcCtx, 0.25, Math.round(dur * 0.25), dur, false);
+    }
+
+    [mcTitleEl, mcArtistEl, mcThemeEl, mcStartRangeEl, mcDurRangeEl].forEach((el) => {
+      el.addEventListener("input", refreshMcPreview);
+      el.addEventListener("change", refreshMcPreview);
+    });
+
+    mcImageEl.addEventListener("change", () => {
+      const f = mcImageEl.files[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => { mcLoadedImg = img; refreshMcPreview(); };
+      img.src = URL.createObjectURL(f);
+    });
+
+    mcAudioEl.addEventListener("change", async () => {
+      const f = mcAudioEl.files[0];
+      if (!f) return;
+      setMcStatus("Đang đọc file nhạc...", null);
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!mcAudioCtx) mcAudioCtx = new AC();
+        const ab = await f.arrayBuffer();
+        mcAudioBuffer = await mcAudioCtx.decodeAudioData(ab);
+        const total = mcAudioBuffer.duration;
+        mcAudioDurEl.value = fmtTime(total) + " (" + total.toFixed(1) + "s)";
+        const maxStart = Math.max(0, Math.floor(total - 1));
+        mcStartRangeEl.max = String(maxStart);
+        mcStartRangeEl.value = "0";
+        const defDur = Math.min(60, Math.max(1, Math.floor(total)));
+        mcDurRangeEl.max = String(defDur);
+        mcDurRangeEl.value = String(Math.min(30, defDur));
+        refreshMcPreview();
+        setMcStatus("Đã nạp nhạc, chọn khoảng cắt rồi bấm Xuất Video.", true);
+      } catch (e) {
+        setMcStatus("Không đọc được file nhạc: " + e.message, false);
+      }
+    });
+
+    mcStartRangeEl.addEventListener("input", () => {
+      if (!mcAudioBuffer) return;
+      const start = parseFloat(mcStartRangeEl.value || "0") || 0;
+      const avail = Math.max(1, Math.floor(mcAudioBuffer.duration - start));
+      const maxDur = Math.min(60, avail);
+      mcDurRangeEl.max = String(maxDur);
+      if (parseInt(mcDurRangeEl.value, 10) > maxDur) mcDurRangeEl.value = String(maxDur);
+      refreshMcPreview();
+    });
+
+    function stopPreviewAudio() {
+      if (mcPreviewSource) { try { mcPreviewSource.stop(); } catch (_) {} mcPreviewSource = null; }
+      if (mcPreviewTimer) { clearTimeout(mcPreviewTimer); mcPreviewTimer = null; }
+      mcPreviewAudioBtn.textContent = "Nghe thử đoạn đã cắt";
+    }
+
+    mcPreviewAudioBtn.addEventListener("click", async () => {
+      if (mcPreviewSource) return stopPreviewAudio();
+      if (!mcAudioBuffer) return setMcStatus("Chưa chọn file nhạc.", false);
+      if (mcAudioCtx.state === "suspended") await mcAudioCtx.resume();
+      const start = parseFloat(mcStartRangeEl.value || "0") || 0;
+      const dur = Math.min(60, parseInt(mcDurRangeEl.value || "15", 10) || 15);
+      const src = mcAudioCtx.createBufferSource();
+      src.buffer = mcAudioBuffer;
+      src.connect(mcAudioCtx.destination);
+      src.start(0, start, dur);
+      mcPreviewSource = src;
+      mcPreviewAudioBtn.textContent = "Dừng nghe thử";
+      mcPreviewTimer = setTimeout(stopPreviewAudio, dur * 1000);
+    });
+
+    mcExportPngBtn.addEventListener("click", () => {
+      const dur = parseInt(mcDurRangeEl.value || "15", 10) || 15;
+      drawMusicCard(mcCtx, 0.25, Math.round(dur * 0.25), dur, true);
+      mcCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const cleanId = "music_" + (mcTitleEl.value || "card").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 36);
+        const file = new File([blob], cleanId + ".png", { type: "image/png" });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInputEl.files = dt.files;
+        fileInputEl.dispatchEvent(new Event("change"));
+        layoutInputEl.value = "frame1x1";
+        uidInputEl.value = cleanId;
+        nameInputEl.value = "Nhạc: " + (mcTitleEl.value || "Music Card").trim().slice(0, 40);
+        setMcStatus("Đã nạp khung PNG sang form Upload bên trái! Bấm 'Upload lên Worker' để thêm vào Locket.", true);
+        refreshMcPreview();
+      }, "image/png");
+    });
+
+    mcExportVideoBtn.addEventListener("click", async () => {
+      if (!mcAudioBuffer) return setMcStatus("Vui lòng chọn file nhạc trước.", false);
+      if (typeof MediaRecorder === "undefined" || !mcCanvas.captureStream) {
+        return setMcStatus("Trình duyệt không hỗ trợ xuất video trực tiếp.", false);
+      }
+      stopPreviewAudio();
+      if (mcAudioCtx.state === "suspended") await mcAudioCtx.resume();
+
+      const start = parseFloat(mcStartRangeEl.value || "0") || 0;
+      const dur = Math.min(60, Math.max(1, parseInt(mcDurRangeEl.value || "15", 10) || 15));
+      const mimeTypes = [
+        "video/mp4;codecs=avc1,mp4a.40.2",
+        "video/mp4",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      const mime = mimeTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+      if (!mime) return setMcStatus("Trình duyệt không hỗ trợ định dạng ghi video.", false);
+
+      mcExportVideoBtn.disabled = true;
+      mcDownloadEl.innerHTML = "";
+      setMcStatus(`Đang render video ${dur}s (vui lòng giữ tab mở)...`, null);
+
+      const videoStream = mcCanvas.captureStream(30);
+      const dest = mcAudioCtx.createMediaStreamDestination();
+      const src = mcAudioCtx.createBufferSource();
+      src.buffer = mcAudioBuffer;
+      src.connect(dest);
+
+      const combined = new MediaStream([
+        ...videoStream.getVideoTracks(),
+        ...dest.stream.getAudioTracks()
+      ]);
+
+      const chunks = [];
+      const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 2500000 });
+      rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        const isMp4 = mime.includes("mp4");
+        const ext = isMp4 ? "mp4" : "webm";
+        const blob = new Blob(chunks, { type: mime });
+        const url = URL.createObjectURL(blob);
+        const fname = (mcTitleEl.value || "locket_music").toLowerCase().replace(/[^a-z0-9]+/g, "_") + "." + ext;
+        mcDownloadEl.innerHTML = `<a class="btn btn-primary" href="${url}" download="${fname}" style="text-decoration:none">Tải Video (${ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(1)} MB)</a>`;
+        setMcStatus("Xuất video thành công! Tải về rồi up lên Locket qua Camera Roll Video.", true);
+        mcExportVideoBtn.disabled = false;
+        refreshMcPreview();
+      };
+
+      const t0 = performance.now();
+      let animId = 0;
+      function tick() {
+        const elapsed = (performance.now() - t0) / 1000;
+        const ratio = Math.min(1, elapsed / dur);
+        drawMusicCard(mcCtx, ratio, Math.min(dur, elapsed), dur, false);
+        if (elapsed < dur) animId = requestAnimationFrame(tick);
+      }
+
+      rec.start(250);
+      src.start(0, start, dur);
+      tick();
+      setTimeout(() => {
+        cancelAnimationFrame(animId);
+        try { src.stop(); } catch (_) {}
+        if (rec.state !== "inactive") rec.stop();
+      }, dur * 1000 + 150);
+    });
+
+    refreshMcPreview();
   </script>
 </body>
 
