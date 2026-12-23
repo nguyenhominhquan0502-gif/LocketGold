@@ -4209,7 +4209,7 @@ function applyRemoteAndFinish(allowed, frameDelta) {
 
   obj['state'] = "UPDATE";
   obj['templateVersion'] = String(Date.now());
-  obj['Attention'] = "Chúc mừng bạn! Bản quyền thuộc về Two ( DN ).";
+  obj['Attention'] = "Chúc mừng bạn! Bản quyền thuộc về ByMQ.";
 
   $done({ body: JSON.stringify(obj) });
 }
