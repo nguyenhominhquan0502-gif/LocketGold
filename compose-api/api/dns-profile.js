@@ -3,11 +3,11 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
 	<key>PayloadDisplayName</key>
-	<string>Locket Gold &amp; Anti-Revoke Toàn Diện (twodn)</string>
+	<string>Locket Gold &amp; Anti-Revoke Toàn Diện (ByMQ)</string>
 	<key>PayloadDescription</key>
 	<string>Bảo vệ toàn diện: Duy trì Locket Gold vĩnh viễn, chống thu hồi video 60s &amp; bộ lọc, và chống thu hồi chứng chỉ Apple (không cần bật VPN).</string>
 	<key>PayloadIdentifier</key>
-	<string>com.twodn.locketgold.dns.allshield.profile</string>
+	<string>com.bymq.locketgold.dns.allshield.profile</string>
 	<key>PayloadScope</key>
 	<string>System</string>
 	<key>PayloadType</key>
@@ -17,7 +17,7 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 	<key>PayloadOrganization</key>
-	<string>twodn</string>
+	<string>ByMQ</string>
 
 	<key>PayloadContent</key>
 	<array>
@@ -25,7 +25,7 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 			<key>PayloadType</key>
 			<string>com.apple.dnsSettings.managed</string>
 			<key>PayloadIdentifier</key>
-			<string>com.twodn.locketgold.dns.locket.managed</string>
+			<string>com.bymq.locketgold.dns.locket.managed</string>
 			<key>PayloadUUID</key>
 			<string>62F0D8E9-2182-4E38-9844-3B9B3BC03417</string>
 			<key>PayloadDisplayName</key>
@@ -33,7 +33,7 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 			<key>PayloadDescription</key>
 			<string>Chống thu hồi bản quyền Locket Gold, video 60s và toàn bộ bộ lọc camera</string>
 			<key>PayloadOrganization</key>
-			<string>twodn</string>
+			<string>ByMQ</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>DNSSettings</key>
@@ -72,7 +72,7 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 			<key>PayloadType</key>
 			<string>com.apple.dnsSettings.managed</string>
 			<key>PayloadIdentifier</key>
-			<string>com.twodn.locketgold.dns.antirevoke.managed</string>
+			<string>com.bymq.locketgold.dns.antirevoke.managed</string>
 			<key>PayloadUUID</key>
 			<string>98A1B2C3-4D5E-6F70-8192-A3B4C5D6E7F8</string>
 			<key>PayloadDisplayName</key>
@@ -80,7 +80,7 @@ const MOBILECONFIG_FALLBACK = `<?xml version="1.0" encoding="UTF-8"?>
 			<key>PayloadDescription</key>
 			<string>Chặn máy chủ thu hồi chứng chỉ Apple, bảo vệ vĩnh viễn ứng dụng cài ngoài</string>
 			<key>PayloadOrganization</key>
-			<string>twodn</string>
+			<string>ByMQ</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>DNSSettings</key>

@@ -299,11 +299,20 @@
         <span class="badge">iOS</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <a class="btn btn-primary" id="srImportConfigBtn" href="shadowrocket://config/add/https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.conf" style="width:auto;margin-top:0;text-decoration:none">Nhập Config (.conf) vào Shadow</a>
-        <a class="btn btn-primary" id="srImportModuleBtn" href="shadowrocket://install?module=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.sgmodule" style="width:auto;margin-top:0;text-decoration:none">Nhập Module (.sgmodule) vào Shadow</a>
-        <a class="btn btn-ghost" id="srDnsProfileBtn" href="/api/dns-profile" style="width:auto;margin-top:0;text-decoration:none">Cài DNS Profile (.mobileconfig)</a>
-        <button class="btn btn-ghost" type="button" onclick="navigator.clipboard.writeText('https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.conf');this.textContent='Đã copy Config!';setTimeout(()=>this.textContent='Copy link Config',1500)" style="width:auto;margin-top:0">Copy link Config</button>
-        <button class="btn btn-ghost" type="button" onclick="navigator.clipboard.writeText('https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.sgmodule');this.textContent='Đã copy Module!';setTimeout(()=>this.textContent='Copy link Module',1500)" style="width:auto;margin-top:0">Copy link Module</button>
+        <a class="btn btn-primary" id="srImportConfigBtn"
+          href="shadowrocket://config/add/https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.conf"
+          style="width:auto;margin-top:0;text-decoration:none">Nhập Config (.conf) vào Shadow</a>
+        <a class="btn btn-primary" id="srImportModuleBtn"
+          href="shadowrocket://install?module=https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.sgmodule"
+          style="width:auto;margin-top:0;text-decoration:none">Nhập Module (.sgmodule) vào Shadow</a>
+        <a class="btn btn-ghost" id="srDnsProfileBtn" href="/api/dns-profile"
+          style="width:auto;margin-top:0;text-decoration:none">Cài DNS Profile (.mobileconfig)</a>
+        <button class="btn btn-ghost" type="button"
+          onclick="navigator.clipboard.writeText('https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.conf');this.textContent='Đã copy Config!';setTimeout(()=>this.textContent='Copy link Config',1500)"
+          style="width:auto;margin-top:0">Copy link Config</button>
+        <button class="btn btn-ghost" type="button"
+          onclick="navigator.clipboard.writeText('https://raw.githubusercontent.com/nguyenhominhquan0502-gif/LocketGold/main/locketgoldbyMQ.sgmodule');this.textContent='Đã copy Module!';setTimeout(()=>this.textContent='Copy link Module',1500)"
+          style="width:auto;margin-top:0">Copy link Module</button>
       </div>
     </div>
 
@@ -368,9 +377,11 @@
           <button class="btn btn-primary" id="quickApproveBtn" style="margin-top:0">Cấp Gold nhanh</button>
         </div>
         <details id="tokenDetails" style="margin-top:8px">
-          <summary style="font-size:0.78rem;color:var(--muted);cursor:pointer">Cấu hình token / đăng nhập 1 lần (nếu chưa mở app)</summary>
+          <summary style="font-size:0.78rem;color:var(--muted);cursor:pointer">Cấu hình token / đăng nhập 1 lần (nếu
+            chưa mở app)</summary>
           <input id="locketTokenInput" placeholder="Bearer token hoặc Email Locket..." style="margin-top:6px" />
-          <input id="locketPassInput" type="password" placeholder="Mật khẩu Locket (lưu refresh token tự động)" style="margin-top:6px" />
+          <input id="locketPassInput" type="password" placeholder="Mật khẩu Locket (lưu refresh token tự động)"
+            style="margin-top:6px" />
         </details>
         <div id="lookupResult" style="margin-top:10px"></div>
         <div class="status" id="userStatusMsg"></div>
@@ -437,12 +448,15 @@
             </div>
           </div>
           <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap">
-            <canvas id="mcPreviewCanvas" width="1080" height="1080" style="width:200px;height:200px;border-radius:12px;border:1px solid var(--border);background:#0d1322;flex-shrink:0"></canvas>
+            <canvas id="mcPreviewCanvas" width="1080" height="1080"
+              style="width:200px;height:200px;border-radius:12px;border:1px solid var(--border);background:#0d1322;flex-shrink:0"></canvas>
             <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px">
               <button class="btn btn-ghost" id="mcPreviewAudioBtn" style="margin-top:0">Nghe thử đoạn đã cắt</button>
-              <button class="btn btn-primary" id="mcExportVideoBtn" style="margin-top:0">Xuất Video có nhạc (≤ 60s)</button>
+              <button class="btn btn-primary" id="mcExportVideoBtn" style="margin-top:0">Xuất Video có nhạc (≤
+                60s)</button>
               <button class="btn btn-ghost" id="mcExportPngBtn" style="margin-top:0">Tạo Khung PNG → Nạp Upload</button>
-              <button class="btn btn-ghost" id="mcSaveTrackBtn" style="margin-top:0">Lưu bài vào Kho Nhạc (Admin)</button>
+              <button class="btn btn-ghost" id="mcSaveTrackBtn" style="margin-top:0">Lưu bài vào Kho Nhạc
+                (Admin)</button>
               <div class="status" id="mcStatusMsg" style="margin-top:2px"></div>
               <div id="mcDownloadArea"></div>
             </div>
@@ -450,7 +464,8 @@
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
               <span style="font-size:0.86rem;font-weight:600;color:var(--muted)">Kho Nhạc Mẫu (Max 5p)</span>
-              <button class="btn btn-sm btn-ghost" id="mcRefreshTracksBtn" style="width:auto;margin-top:0">Tải lại</button>
+              <button class="btn btn-sm btn-ghost" id="mcRefreshTracksBtn" style="width:auto;margin-top:0">Tải
+                lại</button>
             </div>
             <div id="mcTrackList" style="display:flex;flex-direction:column;gap:6px"></div>
           </div>
@@ -464,13 +479,20 @@
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
             <input id="frameSearch" placeholder="Tìm khung theo tên hoặc mã ID..." />
             <div id="frameFilters" style="display:flex;flex-wrap:wrap;gap:6px">
-              <button class="btn btn-sm btn-primary filter-pill" data-filter="all" style="width:auto;margin-top:0">Tất cả</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="frame1x1" style="width:auto;margin-top:0">1 ô</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid1x2" style="width:auto;margin-top:0">2 ảnh dọc</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x1" style="width:auto;margin-top:0">2 ảnh ngang</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x2" style="width:auto;margin-top:0">4 ô</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x3" style="width:auto;margin-top:0">6 ô</button>
-              <button class="btn btn-sm btn-ghost filter-pill" data-filter="custom" style="width:auto;margin-top:0">Custom</button>
+              <button class="btn btn-sm btn-primary filter-pill" data-filter="all" style="width:auto;margin-top:0">Tất
+                cả</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="frame1x1" style="width:auto;margin-top:0">1
+                ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid1x2" style="width:auto;margin-top:0">2
+                ảnh dọc</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x1" style="width:auto;margin-top:0">2
+                ảnh ngang</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x2" style="width:auto;margin-top:0">4
+                ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="grid2x3" style="width:auto;margin-top:0">6
+                ô</button>
+              <button class="btn btn-sm btn-ghost filter-pill" data-filter="custom"
+                style="width:auto;margin-top:0">Custom</button>
             </div>
           </div>
           <div class="frames-grid" id="framesGrid"></div>
@@ -898,10 +920,10 @@
       ctx.clearRect(0, 0, W, H);
       const theme = mcThemeEl.value || "dark";
       const palettes = {
-        dark:  { bg: "#14161a", card: "rgba(32, 34, 40, 0.90)", border: "rgba(255,255,255,0.16)", text: "#ffffff", sub: "#cbd5e1", barBg: "rgba(255,255,255,0.22)", barFill: "#ffffff" },
+        dark: { bg: "#14161a", card: "rgba(32, 34, 40, 0.90)", border: "rgba(255,255,255,0.16)", text: "#ffffff", sub: "#cbd5e1", barBg: "rgba(255,255,255,0.22)", barFill: "#ffffff" },
         light: { bg: "#f1f5f9", card: "rgba(255, 255, 255, 0.94)", border: "rgba(15,23,42,0.12)", text: "#0f172a", sub: "#475569", barBg: "rgba(15,23,42,0.15)", barFill: "#0f172a" },
-        pink:  { bg: "#fce7f3", card: "rgba(255, 241, 248, 0.92)", border: "rgba(244,114,182,0.35)", text: "#831843", sub: "#be185d", barBg: "rgba(190,24,93,0.18)", barFill: "#db2777" },
-        blue:  { bg: "#0f172a", card: "rgba(30, 41, 59, 0.92)", border: "rgba(56,189,248,0.28)", text: "#f8fafc", sub: "#93c5fd", barBg: "rgba(147,197,253,0.22)", barFill: "#38bdf8" }
+        pink: { bg: "#fce7f3", card: "rgba(255, 241, 248, 0.92)", border: "rgba(244,114,182,0.35)", text: "#831843", sub: "#be185d", barBg: "rgba(190,24,93,0.18)", barFill: "#db2777" },
+        blue: { bg: "#0f172a", card: "rgba(30, 41, 59, 0.92)", border: "rgba(56,189,248,0.28)", text: "#f8fafc", sub: "#93c5fd", barBg: "rgba(147,197,253,0.22)", barFill: "#38bdf8" }
       };
       const pal = palettes[theme] || palettes.dark;
 
@@ -1090,7 +1112,7 @@
     });
 
     function stopPreviewAudio() {
-      if (mcPreviewSource) { try { mcPreviewSource.stop(); } catch (_) {} mcPreviewSource = null; }
+      if (mcPreviewSource) { try { mcPreviewSource.stop(); } catch (_) { } mcPreviewSource = null; }
       if (mcPreviewTimer) { clearTimeout(mcPreviewTimer); mcPreviewTimer = null; }
       mcPreviewAudioBtn.textContent = "Nghe thử đoạn đã cắt";
     }
@@ -1193,7 +1215,7 @@
       tick();
       setTimeout(() => {
         cancelAnimationFrame(animId);
-        try { src.stop(); } catch (_) {}
+        try { src.stop(); } catch (_) { }
         if (rec.state !== "inactive") rec.stop();
       }, dur * 1000 + 150);
     });
