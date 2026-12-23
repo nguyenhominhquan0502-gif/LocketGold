@@ -30,7 +30,7 @@ const popupConfig = {
     }
   ],
   "primary_button_title": "Xong",
-  "campaign": "locket_gold_welcome_v5",
+  "campaign": "locket_gold_welcome_v6",
   "start_at": "2020-01-01T00:00:00",
   "end_at": "3000-12-31T23:59:59",
   "use_local_time_zone": true
@@ -4183,24 +4183,12 @@ function applyRemoteAndFinish(allowed, frameDelta, persistState) {
       remoteEntries["camera_filter_max_count"] = String(Math.max(150, nextObjs.length));
       remoteEntries["max_camera_filters"] = String(Math.max(150, nextObjs.length));
     }
-    let __popupShown = false;
-    try {
-      if (typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.write) {
-        __popupShown = $persistentStore.read("lkg_gold_popup_shown") === "1";
-        if (!__popupShown) {
-          $persistentStore.write("1", "lkg_gold_popup_shown");
-        }
-      }
-    } catch (_) {}
-    if (!__popupShown) {
-      remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
-    } else {
-      delete remoteEntries['feature_discovery_popup_config'];
-      if (obj && obj.entries) delete obj.entries['feature_discovery_popup_config'];
-    }
+    remoteEntries['feature_discovery_popup_config'] = JSON.stringify(popupConfig);
     Object.assign(obj.entries, remoteEntries);
-  } else {
+  } else if (persistState) {
     obj.entries['feature_discovery_popup_config'] = JSON.stringify(notActivatedPopupConfig);
+  } else if (obj && obj.entries) {
+    delete obj.entries['feature_discovery_popup_config'];
   }
 
   obj.entries['cache_ttl_seconds'] = "0";
