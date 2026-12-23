@@ -193,20 +193,21 @@ if (typeof $httpClient !== "undefined" && $httpClient.get) {
   let cached = false;
   try { cached = typeof $persistentStore !== "undefined" && $persistentStore.read && $persistentStore.read("lkg_gold_allowed") === "1"; } catch (_) {}
   if (!uid && !storedUser) {
-    return finishRevenueCat(cached, false);
+    finishRevenueCat(cached, false);
+  } else {
+    const q = ACCESS_CHECK_URL + "?uid=" + encodeURIComponent(uid) + "&username=" + encodeURIComponent(storedUser);
+    $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
+      if (err || !data) {
+        return finishRevenueCat(cached, false);
+      }
+      try {
+        const res = JSON.parse(data);
+        return finishRevenueCat(!!res.allowed, true);
+      } catch (_) {
+        return finishRevenueCat(cached, false);
+      }
+    });
   }
-  const q = ACCESS_CHECK_URL + "?uid=" + encodeURIComponent(uid) + "&username=" + encodeURIComponent(storedUser);
-  $httpClient.get({ url: q, timeout: 5 }, function (err, resp, data) {
-    if (err || !data) {
-      return finishRevenueCat(cached, false);
-    }
-    try {
-      const res = JSON.parse(data);
-      return finishRevenueCat(!!res.allowed, true);
-    } catch (_) {
-      return finishRevenueCat(cached, false);
-    }
-  });
 } else {
   finishRevenueCat(false, false);
 }

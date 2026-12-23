@@ -4239,24 +4239,24 @@ if (typeof $httpClient !== "undefined" && $httpClient.get) {
   } catch (_) {}
 
   if (!__rcUid && !__rcUser) {
-    return applyRemoteAndFinish(cached, cachedDelta, false);
+    applyRemoteAndFinish(cached, cachedDelta, false);
+  } else {
+    const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser) + "&include_frames=1";
+    $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
+      if (err || !data) {
+        return applyRemoteAndFinish(cached, cachedDelta, false);
+      }
+      try {
+        const parsed = JSON.parse(data);
+        const delta = (Array.isArray(parsed.hiddenFrames) || Array.isArray(parsed.customFrames))
+          ? { hiddenFrames: parsed.hiddenFrames || [], customFrames: parsed.customFrames || [] }
+          : null;
+        return applyRemoteAndFinish(!!parsed.allowed, delta, true);
+      } catch (_) {
+        return applyRemoteAndFinish(cached, cachedDelta, false);
+      }
+    });
   }
-
-  const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser) + "&include_frames=1";
-  $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
-    if (err || !data) {
-      return applyRemoteAndFinish(cached, cachedDelta, false);
-    }
-    try {
-      const parsed = JSON.parse(data);
-      const delta = (Array.isArray(parsed.hiddenFrames) || Array.isArray(parsed.customFrames))
-        ? { hiddenFrames: parsed.hiddenFrames || [], customFrames: parsed.customFrames || [] }
-        : null;
-      return applyRemoteAndFinish(!!parsed.allowed, delta, true);
-    } catch (_) {
-      return applyRemoteAndFinish(cached, cachedDelta, false);
-    }
-  });
 } else {
   applyRemoteAndFinish(false, null, false);
 }
