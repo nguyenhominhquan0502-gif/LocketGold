@@ -240,108 +240,145 @@ function runProfileLogic() {
   }
 }
 
-let ident = { uid: '', username: '' };
-const __selfUid = decodeJwtUidFromHeaders();
-if (__selfUid) ident.uid = __selfUid;
-try {
-  if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
-    let savedUid = $persistentStore.read('lkg_uid') || '';
-    if (savedUid === 'identify' || savedUid === 'aliases' || savedUid.indexOf('$RCAnonymousID:') === 0) {
-      savedUid = '';
-      if ($persistentStore.write) $persistentStore.write('', 'lkg_uid');
-    }
-    if (!ident.uid) ident.uid = savedUid;
-    if (!__selfUid || !savedUid || savedUid === __selfUid) {
-      ident.username = $persistentStore.read('lkg_username') || '';
-    }
-  }
-  if (typeof $response !== 'undefined' && $response && $response.body) {
-    let parsed = JSON.parse($response.body);
-    extractIdentity(parsed, ident, __selfUid);
-    if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
-      if (ident.uid && ident.uid.indexOf('$RCAnonymousID:') !== 0) $persistentStore.write(ident.uid, 'lkg_uid');
-      if (ident.username) $persistentStore.write(ident.username, 'lkg_username');
-    }
-  }
-} catch (_) {}
+const __isPureReqCapture = (typeof $response === 'undefined') && !url.includes('changeProfileInfo');
 
-function checkAccessAndRun() {
-  if (!ident.uid && !ident.username) {
-    try {
-      if (typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1') {
-        return runProfileLogic();
-      }
-    } catch (_) {}
-    return $done({});
-  }
+function decodeJwtUidFromToken(auth) {
   try {
-    if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
-      const ts = parseInt($persistentStore.read('lkg_access_ts') || '0', 10);
-      if (ts && (Date.now() - ts) < 10000 && ident.uid && ident.username) {
-        const cachedAllowed = $persistentStore.read('lkg_gold_allowed') === '1';
-        if (cachedAllowed) return runProfileLogic();
-        return $done({});
-      }
-    }
-  } catch (_) {}
-
-  if (typeof $httpClient === 'undefined' || !$httpClient.get) {
-    return $done({});
+    const m = /Bearer\s+([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\./.exec(auth || '');
+    if (!m) return '';
+    let b64 = m[2].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const raw = (typeof atob === 'function') ? atob(b64) : '';
+    if (!raw) return '';
+    const payload = JSON.parse(raw);
+    return String(payload.user_id || payload.sub || '').trim();
+  } catch (_) {
+    return '';
   }
-  const q = ACCESS_CHECK_URL + '?uid=' + encodeURIComponent(ident.uid) + '&username=' + encodeURIComponent(ident.username);
-  const reqHeaders = {};
-  try {
-    const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
-    const auth = h.Authorization || h.authorization || '';
-    const appCheck = h['X-Firebase-AppCheck'] || h['x-firebase-appcheck'] || '';
-    if (auth) reqHeaders['X-Locket-Token'] = auth;
-    if (appCheck) reqHeaders['X-Locket-AppCheck'] = appCheck;
-  } catch (_) {}
-  $httpClient.get({ url: q, headers: reqHeaders, timeout: 5 }, function (err, resp, data) {
-    let allowed = false;
-    if (err || !data) {
-      try { allowed = typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1'; } catch (_) {}
-    } else {
-      try {
-        allowed = !!JSON.parse(data).allowed;
-        if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
-          $persistentStore.write(allowed ? '1' : '0', 'lkg_gold_allowed');
-          $persistentStore.write(String(Date.now()), 'lkg_access_ts');
-        }
-      } catch (_) {}
-    }
-    if (allowed) runProfileLogic();
-    else $done({});
-  });
 }
 
-if (!ident.username && ident.uid && typeof $httpClient !== 'undefined' && $httpClient.post) {
-  let lHeaders = { 'Content-Type': 'application/json' };
+if (__isPureReqCapture) {
   try {
     const h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
     const auth = h.Authorization || h.authorization || '';
     const appCheck = h['X-Firebase-AppCheck'] || h['x-firebase-appcheck'] || '';
-    if (auth) lHeaders['Authorization'] = auth;
-    if (appCheck) lHeaders['X-Firebase-AppCheck'] = appCheck;
-    lHeaders['X-Ios-Bundle-Identifier'] = 'com.locket.Locket';
+    const jwtUid = decodeJwtUidFromToken(auth);
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+      if (auth) $persistentStore.write(auth, 'lkg_auth');
+      if (appCheck) $persistentStore.write(appCheck, 'lkg_appcheck');
+      if (jwtUid && jwtUid.indexOf('$RCAnonymousID:') !== 0) {
+        const prev = ($persistentStore.read && $persistentStore.read('lkg_uid')) || '';
+        if (prev !== jwtUid) {
+          $persistentStore.write(jwtUid, 'lkg_uid');
+          $persistentStore.write('', 'lkg_username');
+        }
+      }
+    }
   } catch (_) {}
-  $httpClient.post({
-    url: 'https://api.locketcamera.com/fetchUserV2',
-    headers: lHeaders,
-    body: JSON.stringify({ data: { user_uid: ident.uid } }),
-    timeout: 4
-  }, function (err, resp, body) {
-    if (!err && body) {
+  $done({});
+} else {
+  let ident = { uid: '', username: '' };
+  const __h = (typeof $request !== 'undefined' && $request && $request.headers) ? $request.headers : {};
+  let __authHdr = __h.Authorization || __h.authorization || '';
+  let __appCheckHdr = __h['X-Firebase-AppCheck'] || __h['x-firebase-appcheck'] || '';
+  if (!__authHdr) {
+    try { if (typeof $persistentStore !== 'undefined' && $persistentStore.read) __authHdr = $persistentStore.read('lkg_auth') || ''; } catch (_) {}
+  }
+  if (!__appCheckHdr) {
+    try { if (typeof $persistentStore !== 'undefined' && $persistentStore.read) __appCheckHdr = $persistentStore.read('lkg_appcheck') || ''; } catch (_) {}
+  }
+  const __selfUid = decodeJwtUidFromToken(__authHdr) || decodeJwtUidFromHeaders();
+  if (__selfUid) ident.uid = __selfUid;
+  try {
+    if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
+      let savedUid = $persistentStore.read('lkg_uid') || '';
+      if (savedUid === 'identify' || savedUid === 'aliases' || savedUid.indexOf('$RCAnonymousID:') === 0) {
+        savedUid = '';
+        if ($persistentStore.write) $persistentStore.write('', 'lkg_uid');
+      }
+      if (!ident.uid) ident.uid = savedUid;
+      if (!__selfUid || !savedUid || savedUid === __selfUid) {
+        ident.username = $persistentStore.read('lkg_username') || '';
+      }
+    }
+    if (typeof $response !== 'undefined' && $response && $response.body) {
+      let parsed = JSON.parse($response.body);
+      extractIdentity(parsed, ident, __selfUid);
+      if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+        if (ident.uid && ident.uid !== 'identify' && ident.uid !== 'aliases' && ident.uid.indexOf('$RCAnonymousID:') !== 0) $persistentStore.write(ident.uid, 'lkg_uid');
+        if (ident.username) $persistentStore.write(ident.username, 'lkg_username');
+      }
+    }
+  } catch (_) {}
+
+  function checkAccessAndRun() {
+    if (!ident.uid && !ident.username) {
       try {
-        const parsed = JSON.parse(body);
-        extractIdentity(parsed, ident, ident.uid);
-        if (ident.username && typeof $persistentStore !== 'undefined' && $persistentStore.write) {
-          $persistentStore.write(ident.username, 'lkg_username');
+        if (typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1') {
+          return runProfileLogic();
         }
       } catch (_) {}
+      return $done({});
     }
+    try {
+      if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
+        const ts = parseInt($persistentStore.read('lkg_access_ts') || '0', 10);
+        if (ts && (Date.now() - ts) < 10000 && ident.uid && ident.username) {
+          const cachedAllowed = $persistentStore.read('lkg_gold_allowed') === '1';
+          if (cachedAllowed) return runProfileLogic();
+          return $done({});
+        }
+      }
+    } catch (_) {}
+
+    if (typeof $httpClient === 'undefined' || !$httpClient.get) {
+      return $done({});
+    }
+    const q = ACCESS_CHECK_URL + '?uid=' + encodeURIComponent(ident.uid) + '&username=' + encodeURIComponent(ident.username);
+    const reqHeaders = {};
+    if (__authHdr) reqHeaders['X-Locket-Token'] = __authHdr;
+    if (__appCheckHdr) reqHeaders['X-Locket-AppCheck'] = __appCheckHdr;
+    $httpClient.get({ url: q, headers: reqHeaders, timeout: 5 }, function (err, resp, data) {
+      let allowed = false;
+      if (err || !data) {
+        try { allowed = typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1'; } catch (_) {}
+      } else {
+        try {
+          allowed = !!JSON.parse(data).allowed;
+          if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+            $persistentStore.write(allowed ? '1' : '0', 'lkg_gold_allowed');
+            $persistentStore.write(String(Date.now()), 'lkg_access_ts');
+          }
+        } catch (_) {}
+      }
+      if (allowed) runProfileLogic();
+      else $done({});
+    });
+  }
+
+  if (!ident.username && ident.uid && typeof $httpClient !== 'undefined' && $httpClient.post) {
+    let lHeaders = { 'Content-Type': 'application/json' };
+    if (__authHdr) lHeaders['Authorization'] = __authHdr;
+    if (__appCheckHdr) lHeaders['X-Firebase-AppCheck'] = __appCheckHdr;
+    lHeaders['X-Ios-Bundle-Identifier'] = 'com.locket.Locket';
+    $httpClient.post({
+      url: 'https://api.locketcamera.com/fetchUserV2',
+      headers: lHeaders,
+      body: JSON.stringify({ data: { user_uid: ident.uid } }),
+      timeout: 4
+    }, function (err, resp, body) {
+      if (!err && body) {
+        try {
+          const parsed = JSON.parse(body);
+          extractIdentity(parsed, ident, ident.uid);
+          if (ident.username && typeof $persistentStore !== 'undefined' && $persistentStore.write) {
+            $persistentStore.write(ident.username, 'lkg_username');
+          }
+        } catch (_) {}
+      }
+      checkAccessAndRun();
+    });
+  } else {
     checkAccessAndRun();
-  });
-} else {
-  checkAccessAndRun();
+  }
 }
