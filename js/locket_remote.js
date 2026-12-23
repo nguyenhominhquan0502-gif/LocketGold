@@ -4142,9 +4142,9 @@ const notActivatedPopupConfig = {
   "use_local_time_zone": true
 };
 
-function applyRemoteAndFinish(allowed, frameDelta) {
+function applyRemoteAndFinish(allowed, frameDelta, persistState) {
   try {
-    if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
+    if (persistState && typeof $persistentStore !== "undefined" && $persistentStore.write) {
       $persistentStore.write(allowed ? "1" : "0", "lkg_gold_allowed");
     }
   } catch (_) {}
@@ -4220,6 +4220,10 @@ try {
   if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
     __rcUid = $persistentStore.read("lkg_uid") || "";
     __rcUser = $persistentStore.read("lkg_username") || "";
+    if (__rcUid.indexOf("$RCAnonymousID:") === 0) {
+      __rcUid = "";
+      if ($persistentStore.write) $persistentStore.write("", "lkg_uid");
+    }
   }
 } catch (_) {}
 
@@ -4235,29 +4239,24 @@ if (typeof $httpClient !== "undefined" && $httpClient.get) {
   } catch (_) {}
 
   if (!__rcUid && !__rcUser) {
-    return applyRemoteAndFinish(cached, cachedDelta);
+    return applyRemoteAndFinish(cached, cachedDelta, false);
   }
 
   const __q = "https://locket-photobooth.nguyenhominhquan2906.workers.dev/api/check-access?uid=" + encodeURIComponent(__rcUid) + "&username=" + encodeURIComponent(__rcUser) + "&include_frames=1";
   $httpClient.get({ url: __q, timeout: 5 }, function (err, resp, data) {
     if (err || !data) {
-      return applyRemoteAndFinish(cached, cachedDelta);
+      return applyRemoteAndFinish(cached, cachedDelta, false);
     }
     try {
       const parsed = JSON.parse(data);
-      try {
-        if (typeof $persistentStore !== "undefined" && $persistentStore.write) {
-          $persistentStore.write(parsed.allowed ? "1" : "0", "lkg_gold_allowed");
-        }
-      } catch (_) {}
       const delta = (Array.isArray(parsed.hiddenFrames) || Array.isArray(parsed.customFrames))
         ? { hiddenFrames: parsed.hiddenFrames || [], customFrames: parsed.customFrames || [] }
         : null;
-      return applyRemoteAndFinish(!!parsed.allowed, delta);
+      return applyRemoteAndFinish(!!parsed.allowed, delta, true);
     } catch (_) {
-      return applyRemoteAndFinish(cached, cachedDelta);
+      return applyRemoteAndFinish(cached, cachedDelta, false);
     }
   });
 } else {
-  applyRemoteAndFinish(false, null);
+  applyRemoteAndFinish(false, null, false);
 }

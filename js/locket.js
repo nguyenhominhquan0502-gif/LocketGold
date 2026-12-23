@@ -159,6 +159,10 @@ try {
   if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
     storedUid = $persistentStore.read("lkg_uid") || "";
     storedUser = $persistentStore.read("lkg_username") || "";
+    if (storedUid.indexOf("$RCAnonymousID:") === 0) {
+      storedUid = "";
+      if ($persistentStore.write) $persistentStore.write("", "lkg_uid");
+    }
   }
 } catch (_) {}
 let rawUid = (uidMatch && uidMatch[1]) ? decodeURIComponent(uidMatch[1]) : (obj.subscriber.original_app_user_id || "");

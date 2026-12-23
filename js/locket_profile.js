@@ -245,20 +245,35 @@ const __selfUid = decodeJwtUidFromHeaders();
 if (__selfUid) ident.uid = __selfUid;
 try {
   if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
-    if (!ident.uid) ident.uid = $persistentStore.read('lkg_uid') || '';
-    ident.username = $persistentStore.read('lkg_username') || '';
+    let savedUid = $persistentStore.read('lkg_uid') || '';
+    if (savedUid.indexOf('$RCAnonymousID:') === 0) {
+      savedUid = '';
+      if ($persistentStore.write) $persistentStore.write('', 'lkg_uid');
+    }
+    if (!ident.uid) ident.uid = savedUid;
+    if (!__selfUid || !savedUid || savedUid === __selfUid) {
+      ident.username = $persistentStore.read('lkg_username') || '';
+    }
   }
   if (typeof $response !== 'undefined' && $response && $response.body) {
     let parsed = JSON.parse($response.body);
     extractIdentity(parsed, ident, __selfUid);
     if (typeof $persistentStore !== 'undefined' && $persistentStore.write) {
-      if (ident.uid) $persistentStore.write(ident.uid, 'lkg_uid');
+      if (ident.uid && ident.uid.indexOf('$RCAnonymousID:') !== 0) $persistentStore.write(ident.uid, 'lkg_uid');
       if (ident.username) $persistentStore.write(ident.username, 'lkg_username');
     }
   }
 } catch (_) {}
 
 function checkAccessAndRun() {
+  if (!ident.uid && !ident.username) {
+    try {
+      if (typeof $persistentStore !== 'undefined' && $persistentStore.read && $persistentStore.read('lkg_gold_allowed') === '1') {
+        return runProfileLogic();
+      }
+    } catch (_) {}
+    return $done({});
+  }
   try {
     if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
       const ts = parseInt($persistentStore.read('lkg_access_ts') || '0', 10);
