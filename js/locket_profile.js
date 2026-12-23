@@ -246,7 +246,7 @@ if (__selfUid) ident.uid = __selfUid;
 try {
   if (typeof $persistentStore !== 'undefined' && $persistentStore.read) {
     let savedUid = $persistentStore.read('lkg_uid') || '';
-    if (savedUid.indexOf('$RCAnonymousID:') === 0) {
+    if (savedUid === 'identify' || savedUid === 'aliases' || savedUid.indexOf('$RCAnonymousID:') === 0) {
       savedUid = '';
       if ($persistentStore.write) $persistentStore.write('', 'lkg_uid');
     }

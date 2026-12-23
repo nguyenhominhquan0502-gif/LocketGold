@@ -155,18 +155,22 @@ let reqUrl = (typeof $request !== "undefined" && $request && $request.url) ? $re
 let uidMatch = reqUrl.match(/\/subscribers\/([^/?]+)/);
 let storedUid = "";
 let storedUser = "";
+function isBadUid(v) {
+  return !v || v === "identify" || v === "aliases" || v.indexOf("$RCAnonymousID:") === 0;
+}
 try {
   if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
     storedUid = $persistentStore.read("lkg_uid") || "";
     storedUser = $persistentStore.read("lkg_username") || "";
-    if (storedUid.indexOf("$RCAnonymousID:") === 0) {
+    if (storedUid && isBadUid(storedUid)) {
       storedUid = "";
       if ($persistentStore.write) $persistentStore.write("", "lkg_uid");
     }
   }
 } catch (_) {}
-let rawUid = (uidMatch && uidMatch[1]) ? decodeURIComponent(uidMatch[1]) : (obj.subscriber.original_app_user_id || "");
-let isAnonUid = !rawUid || rawUid.indexOf("$RCAnonymousID:") === 0;
+let urlUid = (uidMatch && uidMatch[1]) ? decodeURIComponent(uidMatch[1]) : "";
+let rawUid = !isBadUid(urlUid) ? urlUid : (obj.subscriber.original_app_user_id || "");
+let isAnonUid = isBadUid(rawUid);
 let uid = isAnonUid ? storedUid : rawUid;
 if (!isAnonUid && uid && uid !== storedUid) {
   try { if (typeof $persistentStore !== "undefined" && $persistentStore.write) $persistentStore.write(uid, "lkg_uid"); } catch (_) {}

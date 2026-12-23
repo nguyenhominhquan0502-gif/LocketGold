@@ -4220,7 +4220,7 @@ try {
   if (typeof $persistentStore !== "undefined" && $persistentStore.read) {
     __rcUid = $persistentStore.read("lkg_uid") || "";
     __rcUser = $persistentStore.read("lkg_username") || "";
-    if (__rcUid.indexOf("$RCAnonymousID:") === 0) {
+    if (__rcUid === "identify" || __rcUid === "aliases" || __rcUid.indexOf("$RCAnonymousID:") === 0) {
       __rcUid = "";
       if ($persistentStore.write) $persistentStore.write("", "lkg_uid");
     }
